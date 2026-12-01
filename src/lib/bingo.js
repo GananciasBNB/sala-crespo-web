@@ -47,3 +47,13 @@ export function diaCarton(ymd) {
   if (Number.isNaN(d.getTime())) return ''
   return `${DIAS[d.getUTCDay()]} ${d.getUTCDate()}/${d.getUTCMonth() + 1}`
 }
+
+// Why a points purchase was refused (server error codes)
+const MOTIVO_COMPRA = {
+  tope_dia: 'Ya compraste los cartones de hoy. Mañana podés comprar más.',
+  tope_edicion: 'Llegaste al máximo de cartones comprados para esta cantada.',
+  saldo: 'No te alcanzan los puntos para comprar un cartón.',
+  cerrado: 'Los cartones para esta cantada ya están cerrados.',
+  sin_compra: 'Por ahora los cartones no se venden con puntos.',
+}
+export const mensajeCompra = error => MOTIVO_COMPRA[error] || 'No se pudo comprar el cartón. Avisá en caja.'

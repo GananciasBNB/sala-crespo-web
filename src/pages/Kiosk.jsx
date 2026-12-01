@@ -8,6 +8,7 @@ import { sugerencias } from './kiosk-suggest'
 import { ArtFortuna, ArtTorneo, ArtCanjes, ArtCarta, ArtVisita, ArtSorteo, IconTicket, IconCopa } from './kiosk-art'
 import CofresPopup, { FranjaCofres } from './kiosk-cofres'
 import { FranjaBingo, MisCartones, LineaBingoIdle } from './kiosk-bingo'
+import { mensajeCompra } from '../lib/bingo'
 import KioskSuperclasico, { debeVerSuperclasico } from './kiosk-superclasico'
 
 // Demo mode (/kiosk?demo=1): shareable test link. Same screens, but every call
@@ -31,7 +32,7 @@ const COFRE_PREVIEW = VER_COFRE === 'ganaste'
 const VER_ENCUESTA = DEMO && new URLSearchParams(window.location.search).get('encuesta') === 'ver'
 // /kiosk?demo=1&socio=ver logs the test member in and lands on their home screen (add &cofre=ganaste for the chest strip)
 const VER_SOCIO = DEMO && new URLSearchParams(window.location.search).get('socio') === 'ver'
-const { kioskLookupDni, kioskLogin, kioskSignup, kioskAcceptTerms, clubCreatePin, loyaltyCheckin, getActiveTournament, kioskInscribeTournament, promoUpdateContact, kioskSetBirthday, getLoyaltyMe, getLoyaltyCatalog, redeemLoyaltyReward, getSpinStatus, loyaltyRaffleStatus, loyaltyRaffleTicket, loyaltyRafflePack, pescaEstado, pescaEmpezar, pescaTerminar, pescaRanking, pescaLider, diaMadreEstado, diaMadrePuntos, diaMadreCupon, encuestaEstado, encuestaResponder, bingoMisCartones } = DEMO ? demoApi : realApi
+const { kioskLookupDni, kioskLogin, kioskSignup, kioskAcceptTerms, clubCreatePin, loyaltyCheckin, getActiveTournament, kioskInscribeTournament, promoUpdateContact, kioskSetBirthday, getLoyaltyMe, getLoyaltyCatalog, redeemLoyaltyReward, getSpinStatus, loyaltyRaffleStatus, loyaltyRaffleTicket, loyaltyRafflePack, pescaEstado, pescaEmpezar, pescaTerminar, pescaRanking, pescaLider, diaMadreEstado, diaMadrePuntos, diaMadreCupon, encuestaEstado, encuestaResponder, bingoMisCartones, bingoComprar } = DEMO ? demoApi : realApi
 const { API_BASE } = realApi
 const kioskKey = DEMO ? () => 'demo' : realApi.kioskKey
 
@@ -432,6 +433,8 @@ export default function Kiosk() {
   const [cofre, setCofre] = useState(!VER_SOCIO && COFRE_PREVIEW && { ...COFRE_PREVIEW, abriendo: null, sumados: 0, error: '' })     // Días de cofres: earned today or waiting to be opened
   const [bingoInfo, setBingoInfo] = useState(null)   // Bingo Jackpoints: this member's cards for the next draw
   const [showBingo, setShowBingo] = useState(false)
+  const [bingoNuevo, setBingoNuevo] = useState(null)   // card just bought (highlighted like today's visit card)
+  const [bingoComprando, setBingoComprando] = useState(false)
   const [bingoIdle, setBingoIdle] = useState(null)   // attract-screen line (only when the bingo is on)
   const [regalo, setRegalo] = useState(null)   // promo ticket waiting for this member (Monday to Thursday)
   const [superclasico, setSuperclasico] = useState(VER_SUPER)
@@ -484,13 +487,13 @@ export default function Kiosk() {
   }
 
   const reset = useCallback(() => {
-    setScreen('idle'); setDni(''); setPin(''); setPlayer(null); setBalance(0)
+    setScreen('idle'); setDni(''); setPin(''); setPlayer(null); setBalance(0); setConfirmar(null)
     setCheckin(null); setReg({ name: '', tel: '', email: '' }); setErr(''); setRegErr(null); setKb(null); setBusy(false)
     setTourney(null); setTourneyReg(null); setTourneyBusy(false); setShowTorneoOk(false); setShowCarta(false); setShowGiro(false); setShowPesca(false); setRanking(null); setPescaInfo(null)
     setShowPremios(false); setPremios([]); setPremioNuevo(false); premiosPrev.current = null
     setShowMovs(false); setShowCanjes(false); setMovs([]); setCanjeados({}); setBusyReward(null); setGiroJugado(false); setPescaTerminada(false); setCuponEstado(''); setLookup(null)
     setShowDatos(false); setDatosForm({ tel: '', email: '' }); setDatosOk(false); setDatosBusy(false)
-    setSuperclasico(false); setMadre(null); setRegalo(null); setCofre(null); setCofreInfo(null); setBingoInfo(null); setShowBingo(false); setShowEncuesta(false); setEncuesta(null); setEncTexto(''); setEncCampo(null); setShowCumple(false); setCumpleDigits(''); setCumpleBusy(false); setCumpleErr(''); setCumpleListo(false); setCumpleGracias(false)
+    setSuperclasico(false); setMadre(null); setRegalo(null); setCofre(null); setCofreInfo(null); setBingoInfo(null); setShowBingo(false); setBingoNuevo(null); setBingoComprando(false); setShowEncuesta(false); setEncuesta(null); setEncTexto(''); setEncCampo(null); setShowCumple(false); setCumpleDigits(''); setCumpleBusy(false); setCumpleErr(''); setCumpleListo(false); setCumpleGracias(false)
   }, [])
 
   // Vinculación de la máquina: una sola vez, abrir /kiosk?key=LLAVE en el
@@ -748,6 +751,35 @@ export default function Kiosk() {
       const r = await bingoMisCartones(token)
       setBingoInfo(r?.activo && r.edicion ? r : null)
     } catch (err) { console.warn('bingo:', err) }
+  }
+  // Buy a bingo card with points: second tap to confirm, like every other redemption
+  function comprarCartonBingo() {
+    const compra = bingoInfo?.compra
+    if (!compra || bingoComprando || !player?.token) return
+    if (!vinculada && !DEMO) { setErr(SOLO_EN_SALA); return }
+    setConfirmar({
+      titulo: '¿COMPRÁS UN CARTÓN?',
+      texto: `Te descontaremos ${compra.precio.toLocaleString('es-AR')} puntos por un cartón para la cantada. Te quedan ${(balance - compra.precio).toLocaleString('es-AR')}.`,
+      okLabel: 'SÍ, COMPRAR',
+      onOk: ejecutarCompraBingo,
+    })
+  }
+  async function ejecutarCompraBingo() {
+    if (bingoComprando || !player?.token) return
+    setBingoComprando(true)
+    try {
+      const r = await bingoComprar(player.token)
+      if (!r?.ok) { setBingoInfo(i => i && ({ ...i, error: mensajeCompra(r?.error) })); setShowBingo(true); return }
+      if (typeof r.saldo === 'number') setBalance(r.saldo)
+      setBingoNuevo(r.carton)
+      setBingoInfo(i => i && ({ ...i, cartones: [r.carton, ...i.cartones], compra: r.compra, error: '' }))
+      setShowBingo(true)
+      refrescarCuenta()
+    } catch (err) {
+      console.error('bingo comprar:', err)
+      setBingoInfo(i => i && ({ ...i, error: mensajeCompra() }))
+      setShowBingo(true)
+    } finally { setBingoComprando(false) }
   }
   async function abrirCofres(token) {
     try {
@@ -1443,7 +1475,8 @@ export default function Kiosk() {
 
           {err && <div className="kiosk__err">{err}</div>}
 
-          <FranjaBingo info={bingoInfo} nuevo={checkin?.bingo?.nuevo} onVer={() => { voz('ui-tap', 0.7); setShowBingo(true) }} />
+          <FranjaBingo info={bingoInfo} nuevo={bingoNuevo || checkin?.bingo?.nuevo} saldo={balance} comprando={bingoComprando}
+            onVer={() => { voz('ui-tap', 0.7); setShowBingo(true) }} onComprar={comprarCartonBingo} />
 
           <FranjaCofres info={cofreInfo} onAbrir={() => setCofre({ ...cofreInfo, modo: 'abrir', pendientes: cofreInfo.cofres.filter(x => !x.abierto).length, abriendo: null, sumados: 0, error: '' })} />
 
@@ -1572,7 +1605,8 @@ export default function Kiosk() {
       )}
 
       {showBingo && bingoInfo && (
-        <MisCartones info={bingoInfo} nuevo={checkin?.bingo?.nuevo} onCerrar={() => setShowBingo(false)} />
+        <MisCartones info={bingoInfo} nuevo={bingoNuevo || checkin?.bingo?.nuevo} saldo={balance} comprando={bingoComprando}
+          onComprar={comprarCartonBingo} onCerrar={() => { setShowBingo(false); setBingoInfo(i => i && ({ ...i, error: '' })) }} />
       )}
 
       {cofre && !regalo && !madre && (

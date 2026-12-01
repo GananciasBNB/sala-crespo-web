@@ -1,19 +1,19 @@
-// Bingo Jackpoints on the kiosk (step 3 of bingo-plan-arquitectura.md).
-// - FranjaBingo: member home strip (cards so far, countdown to the draw, "sumaste el cartón" highlight).
-// - MisCartones: modal with every card of the edition, paged (the cabinet has no scroll).
-// - CartonBingo: one 3x9 card, reused later by the phone page and the TV.
-// Cards are never printed: the member follows them here and, from step 4, on the phone by QR.
-import { useEffect, useState } from 'react'
+// Bingo Jackpoints on the kiosk.
+// - FranjaBingo: member home strip (cards so far, visits toward the next card, buy with points, countdown).
+// - MisCartones: modal with every card of the edition, paged (the cabinet has no scroll), plus the purchase.
+// - CartonBingo: one 3x9 card ("Serie 1 · N° 0412"), reused later by the phone page and the TV.
+// Rules (1/12/2026): 1st visit of the edition gives a card, then one every N visits; more can be bought
+// with points within daily/edition caps. Cards come in order from a printed-style series; never printed.
+import { useEffect, useRef, useState } from 'react'
 import { filas, numeroCarton, pesos, fechaCantada, diaCarton } from '../lib/bingo'
 import './kiosk-bingo.css'
 
-const POR_PAGINA = 4
 
-export function CartonBingo({ numero, grid, dia, nuevo = false, chico = false }) {
+export function CartonBingo({ numero, serie, grid, dia, nuevo = false, chico = false, grande = false }) {
   return (
-    <div className={`bcarton${nuevo ? ' bcarton--nuevo' : ''}${chico ? ' bcarton--chico' : ''}`}>
+    <div className={`bcarton${nuevo ? ' bcarton--nuevo' : ''}${chico ? ' bcarton--chico' : ''}${grande ? ' bcarton--grande' : ''}`}>
       <div className="bcarton-cab">
-        <span>CARTÓN <b>N° {numeroCarton(numero)}</b></span>
+        <span>{serie ? <>SERIE {serie} · </> : null}CARTÓN <b>N° {numeroCarton(numero)}</b></span>
         {nuevo ? <em className="bcarton-badge">¡NUEVO!</em> : dia ? <small>{diaCarton(dia)}</small> : null}
       </div>
       <div className="bcarton-grid">
@@ -41,13 +41,38 @@ function CuentaCantada({ hasta }) {
   )
 }
 
-function textoCartones(n, palabra = 'cartón') {
-  const plural = palabra.endsWith('n') ? `${palabra.slice(0, -2)}ones` : `${palabra}s`   // cartón -> cartones
-  return n === 1 ? `1 ${palabra}` : `${n} ${plural}`
+const textoCartones = n => (n === 1 ? '1 cartón' : `${n} cartones`)
+
+// Visits toward the next card, like a stamp card: ●●○ "te falta 1 visita"
+function ProgresoVisitas({ cada, faltan }) {
+  if (!cada || faltan == null) return null
+  const llenas = cada - faltan
+  return (
+    <span className="bprogreso">
+      <span className="bprogreso-pips" aria-hidden="true">
+        {Array.from({ length: cada }, (_, i) => <i key={i} className={i < llenas ? 'on' : ''} />)}
+      </span>
+      {faltan === 1 ? 'Tu próxima visita suma un cartón' : `Te faltan ${faltan} visitas para el próximo cartón`}
+    </span>
+  )
+}
+
+
+function BotonCompra({ compra, saldo, comprando, onComprar, className = '' }) {
+  if (!compra?.precio) return null
+  if (compra.quedanHoy <= 0) {
+    return <span className="bcompra-nota">{compra.quedanEdicion > 0 ? 'Cartones con puntos: volvé mañana por más' : 'Ya compraste el máximo de cartones'}</span>
+  }
+  const alcanza = saldo >= compra.precio
+  return (
+    <button type="button" className={`kiosk__cta kiosk__cta--hub bcompra-btn ${className}`} disabled={!alcanza || comprando} onClick={onComprar}>
+      {comprando ? 'COMPRANDO…' : alcanza ? `+1 CARTÓN · ${compra.precio} PTS` : `TE FALTAN ${(compra.precio - saldo).toLocaleString('es-AR')} PTS`}
+    </button>
+  )
 }
 
 // Member home: what they have for the next draw. Hidden when the bingo is off for this member.
-export function FranjaBingo({ info, nuevo, onVer }) {
+export function FranjaBingo({ info, nuevo, saldo, comprando, onVer, onComprar }) {
   if (!info?.activo || !info.edicion) return null
   const e = info.edicion
   const n = info.cartones.length
@@ -63,50 +88,95 @@ export function FranjaBingo({ info, nuevo, onVer }) {
           {nuevo
             ? <>¡Sumaste el cartón <b>N° {numeroCarton(nuevo.numero)}</b> por tu visita! Ya tenés <b>{textoCartones(n)}</b></>
             : n > 0
-              ? <>Tenés <b>{textoCartones(n)}</b> · {e.recibe ? 'cada visita suma uno más' : 'ya están cerrados para la cantada'}</>
-              : <>Cada visita te da un cartón gratis · Bingo de <b>{pesos(e.premioBingo)}</b></>}
+              ? <>Tenés <b>{textoCartones(n)}</b> para la cantada</>
+              : <>Tu primera visita del mes te da un cartón gratis · Bingo de <b>{pesos(e.premioBingo)}</b></>}
         </span>
+        {e.recibe && <ProgresoVisitas cada={e.visitasPorCarton} faltan={info.faltan} />}
         {f && <small>Cantada {f.dia} a las {f.hora} · Línea {pesos(e.premioLinea)} · Bingo {pesos(e.premioBingo)}</small>}
       </div>
       <div className="franja-bingo-cuenta"><small>Faltan</small><CuentaCantada hasta={e.drawAt} /></div>
-      {n > 0 && <button type="button" className="kiosk__cta kiosk__cta--hub franja-bingo-btn" onClick={onVer}>MIS CARTONES</button>}
+      <div className="franja-bingo-btns">
+        {n > 0 && <button type="button" className="kiosk__cta kiosk__cta--hub franja-bingo-btn" onClick={onVer}>MIS CARTONES</button>}
+        {e.recibe && <BotonCompra compra={info.compra} saldo={saldo} comprando={comprando} onComprar={onComprar} className="franja-bingo-btn" />}
+      </div>
     </div>
   )
 }
 
-export function MisCartones({ info, nuevo, onCerrar }) {
-  const cartones = info.cartones
-  const paginas = Math.max(1, Math.ceil(cartones.length / POR_PAGINA))
-  // open on the last page: the newest card is the one the member just earned
-  const [pagina, setPagina] = useState(paginas - 1)
+// "Mis cartones": newest first in a grid you swipe through (any amount of cards fits), and a tap
+// opens one card big with arrows to move between them.
+export function MisCartones({ info, nuevo, saldo, comprando, onComprar, onCerrar }) {
+  const cartones = info.cartones   // newest first (server and demo)
+  const [abierto, setAbierto] = useState(null)   // index of the card shown big
+  const [hayMas, setHayMas] = useState(false)   // more cards below the visible area
+  const listaRef = useRef(null)
   const e = info.edicion
   const f = fechaCantada(e.drawAt)
-  const visibles = cartones.slice(pagina * POR_PAGINA, (pagina + 1) * POR_PAGINA)
+  const destacado = nuevo?.numero ?? null
+  const porVisita = cartones.filter(c => c.fuente !== 'puntos').length
+  const comprados = cartones.length - porVisita
+
+  const medir = () => {
+    const el = listaRef.current
+    setHayMas(!!el && el.scrollHeight - el.scrollTop - el.clientHeight > 12)
+  }
+  useEffect(() => {
+    if (listaRef.current) listaRef.current.scrollTop = 0   // a new card lands at the top
+    const raf = requestAnimationFrame(medir)   // measure once the grid is laid out
+    return () => cancelAnimationFrame(raf)
+  }, [cartones.length, abierto])
+
+  const c = abierto !== null ? cartones[abierto] : null
   return (
-    <div className="kiosk__carta kiosk__madre-fondo" onClick={onCerrar}>
+    <div className="kiosk__carta kiosk__madre-fondo bingo-fondo" onClick={onCerrar}>
       <div className="kiosk__madre bingo-modal" onClick={ev => ev.stopPropagation()}>
-        <img className="kiosk__madre-logo" src="/jackpoints/logo.webp" alt="Jackpoints" />
         <div className="kiosk__madre-kick">{(e.nombre || 'Bingo Jackpoints').toUpperCase()}{info.prueba ? ' · MODO PRUEBA' : ''}</div>
-        <h2 className="kiosk__madre-tit">{cartones.length === 1 ? 'Tu cartón' : `Tus ${cartones.length} cartones`}</h2>
+        <h2 className="kiosk__madre-tit bingo-tit">{cartones.length === 0 ? 'Todavía no tenés cartones' : cartones.length === 1 ? 'Tu cartón' : `Tus ${cartones.length} cartones`}</h2>
         <p className="bingo-regla">
-          {f && <>La cantada es el <b>{f.dia} a las {f.hora}</b> en las pantallas de la sala. </>}
+          {f && <>Cantada el <b>{f.dia} a las {f.hora}</b> en las pantallas de la sala · </>}
           Línea <b>{pesos(e.premioLinea)}</b> · Bingo <b>{pesos(e.premioBingo)}</b>
-          {(e.extraLinea > 0 || e.extraBingo > 0) && <> · si estás en la sala cuando ganás, <b>cobrás un extra</b></>}.
-          {' '}Los números se marcan solos: no hace falta imprimir nada.
+          {(e.extraLinea > 0 || e.extraBingo > 0) && <> · si estás en la sala cuando ganás, <b>cobrás un extra</b></>}
         </p>
-        <div className="bingo-cartones">
-          {visibles.map(c => (
-            <CartonBingo key={c.numero} numero={c.numero} grid={c.grid} dia={c.dia} nuevo={nuevo?.numero === c.numero} />
-          ))}
-        </div>
-        {paginas > 1 && (
-          <div className="bingo-paginas">
-            <button type="button" className="kiosk__mini-btn" disabled={pagina === 0} onClick={() => setPagina(p => p - 1)}>‹ ANTERIORES</button>
-            <span>{pagina + 1} de {paginas}</span>
-            <button type="button" className="kiosk__mini-btn" disabled={pagina >= paginas - 1} onClick={() => setPagina(p => p + 1)}>SIGUIENTES ›</button>
+
+        {c ? (
+          <div className="bingo-detalle">
+            <button type="button" className="bingo-flecha" disabled={abierto === 0} onClick={() => setAbierto(i => i - 1)} aria-label="Cartón más nuevo">‹</button>
+            <div className="bingo-detalle-centro">
+              <CartonBingo numero={c.numero} serie={c.serie} grid={c.grid} nuevo={destacado === c.numero} grande />
+              <div className="bingo-detalle-info">
+                {c.fuente === 'puntos' ? 'Comprado con puntos' : 'Ganado por tu visita'}{c.dia ? ` el ${diaCarton(c.dia)}` : ''} · {abierto + 1} de {cartones.length}
+              </div>
+            </div>
+            <button type="button" className="bingo-flecha" disabled={abierto >= cartones.length - 1} onClick={() => setAbierto(i => i + 1)} aria-label="Cartón más viejo">›</button>
           </div>
+        ) : cartones.length > 0 && (
+          <>
+            {cartones.length > 1 && (
+              <div className="bingo-resumen">
+                <span>{porVisita} por visita</span>{comprados > 0 && <span>{comprados} con puntos</span>}<span className="bingo-resumen-tip">Tocá un cartón para verlo grande</span>
+              </div>
+            )}
+            <div className={`bingo-lista${hayMas ? ' bingo-lista--mas' : ''}`}>
+              <div className={`bingo-cartones${cartones.length > 4 ? ' bingo-cartones--muchos' : ''}`} ref={listaRef} onScroll={medir}>
+                {cartones.map((x, i) => (
+                  <button type="button" key={`${x.serie}-${x.numero}`} className="bingo-tocable" onClick={() => setAbierto(i)}>
+                    <CartonBingo numero={x.numero} serie={x.serie} grid={x.grid} dia={x.dia} nuevo={destacado === x.numero} chico={cartones.length > 4} />
+                  </button>
+                ))}
+              </div>
+              {hayMas && <div className="bingo-mas">Deslizá para ver más ↓</div>}
+            </div>
+          </>
         )}
-        <button className="kiosk__cta" onClick={onCerrar}>VOLVER</button>
+
+        {info.error && <p className="kiosk__madre-txt bingo-error" role="alert">{info.error}</p>}
+        <div className="bingo-pie">
+          {e.recibe && <ProgresoVisitas cada={e.visitasPorCarton} faltan={info.faltan} />}
+          {e.recibe && <BotonCompra compra={info.compra} saldo={saldo} comprando={comprando} onComprar={() => { setAbierto(null); onComprar() }} />}
+          {c
+            ? <button className="kiosk__cta bingo-volver" onClick={() => setAbierto(null)}>VER TODOS</button>
+            : <button className="kiosk__cta bingo-volver" onClick={onCerrar}>VOLVER</button>}
+        </div>
       </div>
     </div>
   )
@@ -116,5 +186,5 @@ export function MisCartones({ info, nuevo, onCerrar }) {
 export function LineaBingoIdle({ bingo }) {
   const f = bingo && fechaCantada(bingo.drawAt)
   if (!f) return null
-  return <div className="kiosk__idle-sorteo kiosk__idle-bingo">🎱 {bingo.titulo.toUpperCase()} · {f.dia.toUpperCase()} {f.hora} · <b>BINGO DE {pesos(bingo.premioBingo)}</b> · Cada visita, un cartón gratis</div>
+  return <div className="kiosk__idle-sorteo kiosk__idle-bingo">🎱 {bingo.titulo.toUpperCase()} · {f.dia.toUpperCase()} {f.hora} · <b>BINGO DE {pesos(bingo.premioBingo)}</b> · Tu visita te da cartones gratis</div>
 }

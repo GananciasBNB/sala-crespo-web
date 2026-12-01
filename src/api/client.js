@@ -556,6 +556,8 @@ export const cofresAbrir = (token) =>
 // Bingo Jackpoints: the member's cards for the current edition
 export const bingoMisCartones = (token) =>
   api('/api/bingo/mis-cartones', { headers: { ...authHeaders(token), ...kioskHeaders() } })
+export const bingoComprar = (token) =>
+  api('/api/bingo/comprar', { method: 'POST', headers: { ...authHeaders(token), ...kioskHeaders() } })
 export const diaMadreEstado = (token) =>
   api('/api/promo/dia-madre', { headers: { ...authHeaders(token), ...kioskHeaders() } })
 export const diaMadrePuntos = (token) =>

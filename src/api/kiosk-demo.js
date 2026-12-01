@@ -112,32 +112,63 @@ export async function loyaltyCheckin(token) {
   return { granted: true, alreadyToday: false, balance: p.balance, birthday, bingo }
 }
 
-// Bingo preview (/kiosk?demo=1&bingo=1): the first visit seeds 3 earlier cards, then one card per demo day
+// Bingo preview (/kiosk?demo=1&bingo=1). The demo member arrives with 3 visits this month (one card
+// from the 1st visit + one bought); today's check-in is visit 4, which earns the next card.
 const DEMO_BINGO = (() => { try { return new URLSearchParams(window.location.search).get('bingo') === '1' } catch { return false } })()
+const DEMO_REGLAS = { visitasPorCarton: 3, precio: 200, topeDia: 3, topeEdicion: 10 }
 function demoEdicion() {
   const hoy = new Date(); const draw = new Date(Date.UTC(hoy.getFullYear(), hoy.getMonth(), hoy.getDate() + 10, 0, 0))   // 21:00 Argentina, 9 days ahead
   return { id: 0, titulo: 'Bingo Jackpoints · Enero', nombre: 'Bingo Jackpoints', drawAt: draw.toISOString(),
     cutoffAt: new Date(draw.getTime() - 30 * 60000).toISOString(), recibe: true,
-    premioLinea: 50000, premioBingo: 200000, extraLinea: 10000, extraBingo: 50000 }
+    premioLinea: 50000, premioBingo: 200000, extraLinea: 10000, extraBingo: 50000, visitasPorCarton: DEMO_REGLAS.visitasPorCarton }
+}
+const haceDias = n => { const d = new Date(); d.setDate(d.getDate() - n); return d.toISOString().slice(0, 10) }
+function demoBingoEstado(p) {
+  if (!p.bingoDemo) {
+    p.bingoDemo = { visitas: 3, proximo: 412, cartones: [
+      { numero: 137, serie: 1, grid: generarCartonDemo(), dia: haceDias(12), fuente: 'visita' },
+      { numero: 298, serie: 1, grid: generarCartonDemo(), dia: haceDias(5), fuente: 'puntos' },
+    ] }
+  }
+  return p.bingoDemo
+}
+const faltanDemo = v => (v <= 0 ? 1 : DEMO_REGLAS.visitasPorCarton - ((v - 1) % DEMO_REGLAS.visitasPorCarton))
+function cupoDemo(b) {
+  const comprados = b.cartones.filter(c => c.fuente === 'puntos')
+  const hoy = comprados.filter(c => c.dia === today()).length
+  return { precio: DEMO_REGLAS.precio, quedanHoy: Math.max(0, Math.min(DEMO_REGLAS.topeDia - hoy, DEMO_REGLAS.topeEdicion - comprados.length)), quedanEdicion: Math.max(0, DEMO_REGLAS.topeEdicion - comprados.length) }
+}
+function demoTomar(b, fuente) {
+  const c = { numero: b.proximo, serie: 1, grid: generarCartonDemo(), dia: today(), fuente }
+  b.proximo += 1 + Math.floor(Math.random() * 9)   // other members take cards in between
+  b.cartones.push(c)
+  return c
 }
 function demoBingoCheckin(p) {
   if (!DEMO_BINGO) return null
-  if (!p.bingo) {
-    p.bingo = [12, 7, 3].map((haceDias, i) => {
-      const d = new Date(); d.setDate(d.getDate() - haceDias)
-      return { numero: 41 + i * 37, grid: generarCartonDemo(), dia: d.toISOString().slice(0, 10) }
-    })
-  }
-  const nuevo = { numero: 214, grid: generarCartonDemo(), dia: today() }
-  p.bingo.push(nuevo)
+  const b = demoBingoEstado(p)
+  b.visitas += 1
+  const debidos = 1 + Math.floor((b.visitas - 1) / DEMO_REGLAS.visitasPorCarton)
+  const nuevo = b.cartones.filter(c => c.fuente === 'visita').length < debidos ? demoTomar(b, 'visita') : null
   const e = demoEdicion()
-  return { titulo: e.titulo, drawAt: e.drawAt, total: p.bingo.length, nuevo: { numero: nuevo.numero, grid: nuevo.grid } }
+  return { titulo: e.titulo, drawAt: e.drawAt, total: b.cartones.length, nuevo, visitas: b.visitas, faltan: faltanDemo(b.visitas) }
 }
 export async function bingoMisCartones(token) {
   await wait(200)
   if (!DEMO_BINGO) return { activo: false }
-  const p = getPlayer(load(), token)
-  return { activo: true, prueba: false, edicion: demoEdicion(), cartones: p.bingo || [] }
+  const db = load(); const p = getPlayer(db, token); const b = demoBingoEstado(p); save(db)
+  return { activo: true, prueba: false, edicion: demoEdicion(), cartones: [...b.cartones].reverse(), visitas: b.visitas, faltan: faltanDemo(b.visitas), compra: cupoDemo(b) }
+}
+export async function bingoComprar(token) {
+  await wait(500)
+  const db = load(); const p = getPlayer(db, token); const b = demoBingoEstado(p)
+  const cupo = cupoDemo(b)
+  if (cupo.quedanHoy <= 0) return { ok: false, error: cupo.quedanEdicion > 0 ? 'tope_dia' : 'tope_edicion' }
+  if (p.balance < DEMO_REGLAS.precio) return { ok: false, error: 'saldo', saldo: p.balance, precio: DEMO_REGLAS.precio }
+  const c = demoTomar(b, 'puntos')
+  addTx(p, 'redeem', -DEMO_REGLAS.precio, `Canje: Cartón Bingo Jackpoints · Serie 1 N° ${String(c.numero).padStart(4, '0')}`)
+  save(db)
+  return { ok: true, carton: c, saldo: p.balance, total: b.cartones.length, compra: cupoDemo(b) }
 }
 
 export async function kioskSetBirthday(token, { day, month, year }) {

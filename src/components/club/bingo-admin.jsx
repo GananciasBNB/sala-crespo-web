@@ -59,8 +59,8 @@ export default function BingoAdmin({ token, toast }) {
           <div className="ca__nw-pct">{cfg.activo ? 'Prendido' : 'Apagado'}</div>
           <div className="ca__nw-txt">
             {cfg.activo
-              ? 'Cada check-in en la máquina le da un cartón al socio para la edición abierta.'
-              : 'No se entregan cartones. Prendelo cuando haya una edición creada.'}
+              ? `Los socios reciben cartones en la máquina: el primero en su 1.ª visita y uno cada ${cfg.visitasPorCarton} visitas, y pueden comprar con puntos.`
+              : 'Los socios no reciben cartones. Los testers de la máquina sí, de una serie de prueba aparte (no cuentan ni participan).'}
           </div>
           <div className="ca__nw-edit">
             <button className={`ca__btn ${cfg.activo ? '' : 'ca__btn--ok'}`} onClick={() => guardarCfg({ activo: !cfg.activo })}>
@@ -70,6 +70,8 @@ export default function BingoAdmin({ token, toast }) {
         </div>
         <NombreEditable valor={cfg.nombre} onGuardar={nombre => guardarCfg({ nombre })} />
       </section>
+
+      <ReglasEntrega cfg={cfg} onGuardar={guardarCfg} />
 
       <section className="ca__bloque">
         <h2 className="ca__bloque-tit">Ediciones</h2>
@@ -99,6 +101,41 @@ export default function BingoAdmin({ token, toast }) {
         </div>
       </section>
     </>
+  )
+}
+
+// How members get cards: visits, points, series size. Changes apply from the next card handed out.
+const REGLAS = [
+  ['visitasPorCarton', 'Cartón cada N visitas (el 1.º en la 1.ª visita)', 1, 30],
+  ['precioPuntos', 'Precio del cartón en puntos (0 = no se vende)', 0, 100000],
+  ['topeCompraDia', 'Compra con puntos: tope por día', 0, 50],
+  ['topeCompraEdicion', 'Compra con puntos: tope por edición', 0, 500],
+  ['tamanoSerie', 'Cartones por serie (múltiplo de 6)', 60, 12000],
+]
+function ReglasEntrega({ cfg, onGuardar }) {
+  const inicial = () => Object.fromEntries(REGLAS.map(([k]) => [k, String(cfg[k])]))
+  const [v, setV] = useState(inicial)
+  const cambiado = REGLAS.some(([k]) => String(cfg[k]) !== v[k])
+  const valido = REGLAS.every(([k, , min, max]) => v[k] !== '' && Number(v[k]) >= min && Number(v[k]) <= max)
+  return (
+    <section className="ca__bloque">
+      <h2 className="ca__bloque-tit">Reglas de entrega</h2>
+      <div className="bga__grid">
+        {REGLAS.map(([k, label, min, max]) => (
+          <label key={k} className="bga__campo">
+            <span className="bga__lbl">{label}</span>
+            <input type="number" min={min} max={max} value={v[k]} onChange={e => setV(x => ({ ...x, [k]: e.target.value }))} />
+          </label>
+        ))}
+      </div>
+      <p className="bga__ayuda">Los cartones salen en orden de una serie impresa de antemano (planchas de 6 que cubren del 1 al 90). Si la serie se termina, se abre la siguiente sola. El tamaño nuevo rige desde la próxima serie.</p>
+      {cambiado && (
+        <div className="bga__fila">
+          <button className="ca__btn ca__btn--ok" disabled={!valido} onClick={() => onGuardar(Object.fromEntries(REGLAS.map(([k]) => [k, Number(v[k])])))}>Guardar reglas</button>
+          <button className="ca__btn" onClick={() => setV(inicial())}>Descartar</button>
+        </div>
+      )}
+    </section>
   )
 }
 
@@ -198,7 +235,7 @@ function DetalleEdicion({ token, toast, id, onEditar, onCambio }) {
   return (
     <div className="bga__det">
       <div className="ca__kpis">
-        <div className="ca__kpi"><div className="ca__kpi-valor">{t.cartones}</div><div className="ca__kpi-label">Cartones</div></div>
+        <div className="ca__kpi"><div className="ca__kpi-valor">{t.cartones}</div><div className="ca__kpi-label">Cartones ({t.por_visita} visita · {t.por_puntos} puntos)</div></div>
         <div className="ca__kpi"><div className="ca__kpi-valor">{t.socios}</div><div className="ca__kpi-label">Socios</div></div>
         <div className="ca__kpi"><div className="ca__kpi-valor">{t.hoy}</div><div className="ca__kpi-label">Hoy</div></div>
         <div className="ca__kpi"><div className="ca__kpi-valor">{pesos(e.prize_line)} / {pesos(e.prize_bingo)}</div><div className="ca__kpi-label">Línea / Bingo</div></div>
@@ -209,6 +246,9 @@ function DetalleEdicion({ token, toast, id, onEditar, onCambio }) {
         <li>Empates: {e.tie_mode === 'split' ? 'se divide el premio' : 'cada uno cobra entero'} · Tope: {e.max_cards_per_member || 'sin tope'}</li>
         <li>Extra por estar en la sala: línea {pesos(e.bonus_presence_line)} · bingo {pesos(e.bonus_presence_bingo)}</li>
         {(t.prueba > 0 || t.anulados > 0) && <li>Cartones de prueba: {t.prueba} · anulados: {t.anulados} (no participan)</li>}
+        {(d.series || []).filter(x => !x.is_test).map(x => (
+          <li key={x.serie_no}>Serie {x.serie_no}: entregados {x.entregados} de {x.size} · huella <code title={x.series_hash}>{x.series_hash.slice(0, 16)}…</code></li>
+        ))}
       </ul>
       {d.top.length > 0 && (
         <>

@@ -76,3 +76,65 @@
   .bcarton-n { font-size: 18px; }
   .bingo-regla { font-size: 15px; margin-bottom: 8px; }
 }
+
+/* visits toward the next card + buy with points (1/12/2026 rules) */
+.bprogreso { display: inline-flex; align-items: center; gap: 8px; font-size: 14px; color: #dfe8f7; }
+.bprogreso-pips { display: inline-flex; gap: 4px; }
+.bprogreso-pips i { width: 14px; height: 14px; border-radius: 50%; border: 2px solid #9cc4ff; box-sizing: border-box; }
+.bprogreso-pips i.on { background: #ffd75a; border-color: #ffd75a; box-shadow: 0 0 8px rgba(255,215,90,.6); }
+.franja-bingo-btns { display: flex; flex-direction: column; gap: 6px; flex-shrink: 0; }
+.bcompra-btn:disabled { opacity: .55; }
+.bcompra-nota { font-size: 13px; color: #cfd8e8; max-width: 220px; text-align: center; }
+.bingo-pie { display: flex; align-items: center; justify-content: center; flex-wrap: wrap; gap: 14px; width: 100%; }
+.bingo-pie .bcompra-btn { width: auto !important; padding-left: 26px !important; padding-right: 26px !important; }
+.bingo-volver { width: auto !important; min-width: 220px; }
+.bingo-error { color: #ffb4a8 !important; margin: 0 0 8px; }
+/* below the purchase confirmation (z 80), above the home (z 60) */
+.kiosk__madre-fondo.bingo-fondo { z-index: 75; }
+
+/* ── "Mis cartones" v2: swipeable grid (newest first) + one card big ── */
+.bingo-modal { overflow: hidden !important; padding-top: 18px !important; max-height: 94vh; }
+.bingo-tit { margin: 0 !important; }
+.bingo-regla { margin-bottom: 6px; }
+.bingo-resumen { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; font-size: 14px; color: #e6dccb; }
+.bingo-resumen span { padding: 3px 12px; border-radius: 999px; border: 1px solid rgba(240,210,117,.4); }
+.bingo-resumen .bingo-resumen-tip { border-color: transparent; color: #9cc4ff; }
+.bingo-lista { position: relative; width: 100%; min-height: 0; }
+.bingo-lista .bingo-cartones { max-height: min(52vh, 560px); overflow-y: auto; overscroll-behavior: contain; -webkit-overflow-scrolling: touch;
+  padding: 6px 6px 18px; margin: 0; scrollbar-width: thin; scrollbar-color: #c9a84c transparent; touch-action: pan-y; }
+.bingo-cartones--muchos { grid-template-columns: repeat(3, minmax(0, 1fr)) !important; gap: 10px !important; }
+.bingo-lista--mas::after { content: ''; position: absolute; left: 0; right: 0; bottom: 0; height: 70px; pointer-events: none;
+  background: linear-gradient(180deg, transparent, #050b18 85%); }
+.bingo-mas { position: absolute; left: 50%; bottom: 6px; transform: translateX(-50%); z-index: 1; pointer-events: none;
+  font-family: 'Oswald', var(--font-body); font-size: 15px; letter-spacing: 2px; color: #ffd75a; animation: bingo-mas 1.4s ease-in-out infinite; }
+@keyframes bingo-mas { 50% { transform: translate(-50%, 4px); } }
+.bingo-tocable { all: unset; display: block; min-width: 0; cursor: pointer; border-radius: 14px; transition: transform .12s; }
+.bingo-tocable:active { transform: scale(.97); }
+.bcarton--chico .bcarton-cab { font-size: 12px; padding: 4px 8px; letter-spacing: 1px; }
+.bcarton--chico .bcarton-cab small { font-size: 11px; }
+.bcarton--chico .bcarton-grid { gap: 2px; padding: 4px; }
+.bcarton--chico .bcarton-grid > span { aspect-ratio: 1 / .8; border-radius: 4px; }
+
+/* one card big */
+.bingo-detalle { display: flex; align-items: center; gap: 14px; width: 100%; }
+.bingo-detalle-centro { flex: 1; min-width: 0; display: flex; flex-direction: column; align-items: center; gap: 8px; }
+.bcarton--grande { width: 100%; max-width: 820px; }
+.bcarton--grande .bcarton-cab { font-size: 22px; padding: 8px 16px; }
+.bcarton--grande .bcarton-cab small { font-size: 16px; }
+.bcarton--grande .bcarton-grid { gap: 5px; padding: 10px; }
+.bcarton--grande .bcarton-n { font-size: 40px; }
+.bingo-detalle-info { font-size: 16px; color: #cfd8e8; }
+.bingo-flecha { flex-shrink: 0; width: 64px; height: 64px; border-radius: 50%; border: 2px solid #c9a84c; background: rgba(13,34,68,.9);
+  color: #ffd75a; font-size: 40px; line-height: 1; cursor: pointer; display: flex; align-items: center; justify-content: center; padding-bottom: 6px; }
+.bingo-flecha:disabled { opacity: .25; cursor: default; }
+.bingo-flecha:active:not(:disabled) { transform: scale(.94); }
+
+@media (max-width: 700px) {
+  .bingo-cartones--muchos { grid-template-columns: repeat(2, minmax(0, 1fr)) !important; }
+  .bcarton--grande .bcarton-n { font-size: 22px; }
+  .bingo-flecha { width: 44px; height: 44px; font-size: 28px; }
+}
+@media (max-height: 820px) and (min-width: 701px) {
+  .bcarton--grande .bcarton-grid > span { aspect-ratio: 1 / .75; }
+  .bcarton--grande .bcarton-n { font-size: 32px; }
+}

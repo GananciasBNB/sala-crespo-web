@@ -34,3 +34,4 @@
 .bga__top li { padding: 3px 0; }
 .bga__top li span { display: inline-block; min-width: 0; max-width: 70%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; vertical-align: bottom; }
 .bga__top li b { float: right; color: var(--oro-luz); }
+.bga__ayuda { font-size: 13px; opacity: .75; margin: 10px 0; line-height: 1.4; }
