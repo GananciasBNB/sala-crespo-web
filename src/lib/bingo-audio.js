@@ -23,6 +23,53 @@ export async function vozDisponible(voz) {
   try { const r = await fetch(`/cantada-audio/${voz}/n-01.mp3`, { method: 'HEAD' }); return r.ok && /audio|mpeg/.test(r.headers.get('content-type') || '') } catch { return false }
 }
 
+// One AudioContext for the whole page, shared by the voice and the machine effects
+let ctxCompartido = null
+async function contexto() {
+  ctxCompartido = ctxCompartido || new (window.AudioContext || window.webkitAudioContext)()
+  // without a real tap the browser keeps audio locked and resume() never settles: don't hang the TV on it
+  if (ctxCompartido.state === 'suspended') await Promise.race([ctxCompartido.resume(), new Promise(r => setTimeout(r, 1500))])
+  return ctxCompartido
+}
+
+// Ball machine sounds (giro-diario-assets/gen-sfx-bingo.mjs): soft rattling in a loop, a stronger burst
+// while a ball is being drawn and a click when it comes out. Independent from the voice, so switching
+// voices does not cut them.
+export function crearEfectos() {
+  const buffers = new Map()
+  let ctx = null, fondo = null, ganancia = null
+  async function preparar() {
+    ctx = await contexto()
+    await Promise.all(['ambiente', 'gira', 'sale'].map(async n => {
+      try {
+        const r = await fetch(`/cantada-audio/sfx/${n}.mp3`)
+        if (r.ok) buffers.set(n, await ctx.decodeAudioData(await r.arrayBuffer()))
+      } catch (err) { console.warn('cantada sfx', n, err) }
+    }))
+  }
+  function ambiente(prendido) {
+    if (!ctx || !buffers.has('ambiente')) return
+    if (prendido && !fondo) {
+      ganancia = ctx.createGain(); ganancia.gain.value = 0
+      ganancia.gain.linearRampToValueAtTime(0.55, ctx.currentTime + 1.5)
+      ganancia.connect(ctx.destination)
+      fondo = ctx.createBufferSource(); fondo.buffer = buffers.get('ambiente'); fondo.loop = true
+      fondo.connect(ganancia); fondo.start()
+    } else if (!prendido && fondo) {
+      const f = fondo, g = ganancia
+      g.gain.linearRampToValueAtTime(0, ctx.currentTime + 1.2)
+      setTimeout(() => { try { f.stop() } catch { /* already stopped */ } }, 1300)
+      fondo = null; ganancia = null
+    }
+  }
+  function efecto(nombre, volumen = 1) {
+    if (!ctx || !buffers.has(nombre)) return
+    const g = ctx.createGain(); g.gain.value = volumen; g.connect(ctx.destination)
+    const src = ctx.createBufferSource(); src.buffer = buffers.get(nombre); src.connect(g); src.start()
+  }
+  return { preparar, ambiente, efecto }
+}
+
 export function crearLocutor(voz) {
   let ctx = null
   const buffers = new Map()
@@ -30,8 +77,7 @@ export function crearLocutor(voz) {
   let silencio = false
 
   async function preparar(onProgreso) {
-    ctx = ctx || new (window.AudioContext || window.webkitAudioContext)()
-    if (ctx.state === 'suspended') await ctx.resume()
+    ctx = await contexto()
     let listos = 0
     const cola = [...TODOS]
     await Promise.all(Array.from({ length: 6 }, async () => {

@@ -36,24 +36,27 @@
 .btv-cab-premios b { color: #ffd75a; margin-left: 8px; }
 .btv-cab-premios .hecho { opacity: .45; text-decoration: line-through; }
 
-.btv-izq { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px; }
+.btv-izq { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 0; }
 .bolillero-canvas { display: block; filter: drop-shadow(0 24px 40px rgba(0,0,0,.55)); }
-.btv-salida { display: flex; align-items: center; gap: 30px; width: 100%; justify-content: center; }
-.btv-actual { width: 290px; height: 290px; flex-shrink: 0; display: flex; align-items: center; justify-content: center; }
+/* the big ball sits right under the tube; the last balls to its right */
+.btv-salida { display: grid; grid-template-columns: 1fr 250px 1fr; align-items: center; gap: 24px; width: 100%; }
+.btv-salida .btv-actual { grid-column: 2; }
+.btv-salida .btv-ultimas { grid-column: 3; justify-self: start; }
+.btv-actual { width: 250px; height: 250px; flex-shrink: 0; display: flex; align-items: center; justify-content: center; }
 .btv-actual-espera { font-family: 'Oswald', var(--font-body); font-size: 60px; letter-spacing: 6px; color: #9cc4ff; }
 .btv-ultimas { display: flex; flex-direction: column; align-items: center; gap: 10px; }
 .btv-ultimas small { font-size: 20px; letter-spacing: 4px; text-transform: uppercase; color: #9fb0cc; }
-.btv-ultimas > div { display: grid; grid-template-columns: repeat(3, 84px); gap: 12px; min-height: 84px; }
+.btv-ultimas > div { display: grid; grid-template-columns: repeat(2, 76px); gap: 10px; min-height: 76px; }
 
 /* ball: colour by tens */
-.btv-bola { width: 280px; height: 280px; border-radius: 50%; display: flex; align-items: center; justify-content: center;
+.btv-bola { width: 240px; height: 240px; border-radius: 50%; display: flex; align-items: center; justify-content: center;
   background: radial-gradient(circle at 34% 28%, #fff 0 18%, hsl(var(--h) 85% 62%) 52%, hsl(var(--h) 80% 32%) 100%);
-  box-shadow: 0 30px 60px rgba(0,0,0,.6), inset -18px -22px 40px rgba(0,0,0,.25); animation: btv-sale .7s .45s cubic-bezier(.2,1.5,.4,1) both; }
+  box-shadow: 0 30px 60px rgba(0,0,0,.6), inset -18px -22px 40px rgba(0,0,0,.25); animation: btv-sale .55s 1s cubic-bezier(.3,1.4,.5,1) both; }
 .btv-bola b { width: 62%; height: 62%; border-radius: 50%; background: #fff; display: flex; align-items: center; justify-content: center;
-  font-family: 'Oswald', var(--font-body); font-size: 124px; line-height: 1; color: #0b1526; box-shadow: inset 0 4px 12px rgba(0,0,0,.2); }
-.btv-bola--chica { width: 84px; height: 84px; animation: none; box-shadow: 0 8px 16px rgba(0,0,0,.5); }
-.btv-bola--chica b { font-size: 34px; }
-@keyframes btv-sale { from { transform: translateY(-420px) scale(.15); opacity: 0; } to { transform: none; opacity: 1; } }
+  font-family: 'Oswald', var(--font-body); font-size: 106px; line-height: 1; color: #0b1526; box-shadow: inset 0 4px 12px rgba(0,0,0,.2); }
+.btv-bola--chica { width: 76px; height: 76px; animation: none; box-shadow: 0 8px 16px rgba(0,0,0,.5); }
+.btv-bola--chica b { font-size: 30px; }
+@keyframes btv-sale { from { transform: translateY(-170px) scale(.14); opacity: 0; } 40% { opacity: 1; } to { transform: none; opacity: 1; } }
 
 /* board 1-90 */
 .btv-der { display: flex; flex-direction: column; justify-content: center; gap: 28px; }
