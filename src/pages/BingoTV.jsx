@@ -10,7 +10,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { motorDemo, motorReal } from '../lib/bingo-motor'
 import { BINGO_DEMO_KEY, pesos, numeroCarton, filas } from '../lib/bingo'
 import { CartonBingo } from '../components/bingo/carton-bingo'
-import Bolillero from '../components/bingo/bolillero'
+import BolilleroJaula from '../components/bingo/bolillero-jaula'   // Pacha's pick (1/12/2026)
 import PropuestasBolillero from '../components/bingo/propuestas-bolillero'
 import { crearLocutor, crearEfectos, VOCES_CANTADA, vozDisponible, clipBolilla, clipsCarton } from '../lib/bingo-audio'
 import './BingoTV.css'
@@ -319,7 +319,7 @@ export default function BingoTV() {
               </div>
             </header>
             <div className="btv-izq">
-              <Bolillero bolillas={d.bolillas} girando={girando} />
+              <BolilleroJaula bolillas={d.bolillas} girando={girando} />
               <div className="btv-actual">{girando || !ultima ? <span className="btv-actual-espera">{d.llamadas === 0 && !girando ? 'Comenzamos' : ''}</span> : <Bolilla key={ultima} n={ultima} />}</div>
             </div>
             <div className="btv-der">
