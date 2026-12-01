@@ -4,7 +4,8 @@
 // - ?demo=KEY: the whole draw runs in the browser with sample cards (nothing real, nothing saved);
 //   optional &cartones=600&seg=12.
 // The screen is a fixed 1920x1080 stage scaled to the TV, so it looks the same on any screen.
-// Keys: Space = pause / resume · + / - = seconds per ball.
+// Keys: Space = pause / resume · + / - = seconds per ball · V = next voice (also on screen, bottom left).
+// ?voz=tomi preselects a voice.
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { motorDemo, motorReal } from '../lib/bingo-motor'
 import { BINGO_DEMO_KEY, pesos, numeroCarton, filas } from '../lib/bingo'
@@ -135,7 +136,7 @@ export default function BingoTV() {
   const [segundos, setSegundos] = useState(null)
   const [revela, setRevela] = useState(REVELA_MS)   // spin time the engine asked for on the last ball
   const ocupado = useRef(false)
-  const [voz, setVoz] = useState(() => { try { return localStorage.getItem('bingo_voz') || 'julieta' } catch { return 'julieta' } })
+  const [voz, setVoz] = useState(() => { try { return PARAMS.get('voz') || localStorage.getItem('bingo_voz') || 'julieta' } catch { return 'julieta' } })
   const [hayVoz, setHayVoz] = useState({})   // voice id -> pack available
   const [cargaVoz, setCargaVoz] = useState(null)   // 0..1 while the voice downloads
   const locutor = useRef(null)
@@ -147,6 +148,13 @@ export default function BingoTV() {
   function elegirVoz(id) {
     setVoz(id)
     try { localStorage.setItem('bingo_voz', id) } catch (err) { console.warn('voz:', err) }
+  }
+  // switch voice in the middle of the draw: the new pack loads while the current voice keeps calling
+  async function cambiarVoz(id) {
+    if (id === voz || !hayVoz[id]) return
+    elegirVoz(id)
+    const l = crearLocutor(id)
+    try { await l.preparar(); locutor.current = l } catch (err) { console.error('voz:', err); setError('No se pudo cargar esa voz.') }
   }
 
   useEffect(() => {
@@ -194,10 +202,15 @@ export default function BingoTV() {
       if (e.code === 'Space') { e.preventDefault(); locutor.current?.decir(st.draw.pausado ? 'reanudamos' : 'pausa'); accion(() => motor.pausa(!st.draw.pausado)) }
       if (e.key === '+') setSegundos(s => Math.min(30, (s || 12) + 1))
       if (e.key === '-') setSegundos(s => Math.max(6, (s || 12) - 1))
+      if (e.key === 'v' || e.key === 'V') {
+        const ok = VOCES_CANTADA.filter(v => hayVoz[v.id])
+        const i = ok.findIndex(v => v.id === voz)
+        if (ok.length > 1) cambiarVoz(ok[(i + 1) % ok.length].id)
+      }
     }
     window.addEventListener('keydown', tecla)
     return () => window.removeEventListener('keydown', tecla)
-  }, [st, corriendo, motor, accion])
+  }, [st, corriendo, motor, accion, voz, hayVoz]) // eslint-disable-line react-hooks/exhaustive-deps
 
   async function arrancar() {
     try { await document.documentElement.requestFullscreen?.() } catch (err) { console.warn('pantalla completa:', err) }
@@ -297,7 +310,12 @@ export default function BingoTV() {
                 ganadores={st.ganadores.filter(g => g.premio === premioActual)} locutor={locutor.current}
                 onSeguir={() => { if (premioActual === 'linea') locutor.current?.decir('continuamos-bingo'); accion(() => motor.reanudar()) }} />
             )}
-            <div className="btv-hud">{segundos} s por bolilla · Espacio: pausa · + / −: ritmo</div>
+            <div className="btv-voces btv-voces--juego">
+              {VOCES_CANTADA.filter(v => hayVoz[v.id]).map(v => (
+                <button key={v.id} type="button" className={`btv-voz${voz === v.id ? ' on' : ''}`} onClick={() => cambiarVoz(v.id)}>{v.nombre}</button>
+              ))}
+            </div>
+            <div className="btv-hud">{segundos} s por bolilla · Espacio: pausa · + / −: ritmo · V: voz</div>
           </div>
         )}
       </div>

@@ -122,3 +122,6 @@
 .btv-voz.on { border-color: #ffd75a; color: #ffd75a; box-shadow: 0 0 20px rgba(255,215,90,.35); }
 .btv-voz:disabled { opacity: .35; cursor: default; }
 .btv-carga { font-family: 'Oswald', var(--font-body); font-size: 34px; letter-spacing: 3px; color: #9cc4ff; padding: 22px 0; }
+.btv-voces--juego { position: absolute; bottom: 10px; left: 24px; gap: 8px; opacity: .45; transition: opacity .2s; }
+.btv-voces--juego:hover { opacity: 1; }
+.btv-voces--juego .btv-voz { padding: 4px 16px; font-size: 16px; }
