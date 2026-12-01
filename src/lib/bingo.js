@@ -60,3 +60,36 @@ export const mensajeCompra = error => MOTIVO_COMPRA[error] || 'No se pudo compra
 
 // The bingo is not public yet: its demo doors need this key (kiosk ?demo=1&bingo=KEY, phone /mis-cartones/demo-KEY)
 export const BINGO_DEMO_KEY = 'x7k2'
+
+// ─── Draw helpers (mirror of prode-mundial/bingo-cantada.js, used by the demo engine) ───
+// Given the ball order, each card's line ball (first full row) and bingo ball (all 15) are fixed.
+export function evaluarCartones(cartones, secuencia) {
+  const pos = new Array(91)
+  secuencia.forEach((b, i) => { pos[b] = i })
+  let primeraLinea = 99, primerBingo = 99, linea = [], bingo = []
+  for (const c of cartones) {
+    const fs = filas(c.grid).map(r => Math.max(...r.filter(n => n > 0).map(n => pos[n])))
+    const l = Math.min(...fs), b = Math.max(...fs)
+    const g = { ...c, fila: fs.indexOf(l) }
+    if (l < primeraLinea) { primeraLinea = l; linea = [g] } else if (l === primeraLinea) linea.push(g)
+    if (b < primerBingo) { primerBingo = b; bingo = [c] } else if (b === primerBingo) bingo.push(c)
+  }
+  return { primeraLinea, primerBingo, linea, bingo }
+}
+
+// Cards one number away from a line / from bingo
+export function aUno(cartones, llamadas) {
+  const sale = new Set(llamadas)
+  let linea = 0, bingo = 0
+  for (const c of cartones) {
+    const faltan = filas(c.grid).map(r => r.filter(n => n > 0 && !sale.has(n)).length)
+    if (Math.min(...faltan) === 1) linea++
+    if (faltan.reduce((a, b) => a + b, 0) === 1) bingo++
+  }
+  return { linea, bingo }
+}
+
+export const repartoPremio = (premio, k, modo) => (modo === 'full_each' ? premio : Math.floor(premio / k / 100) * 100)
+
+// How the caller reads a ball (hall style, Pacha 1/12/2026): 60s and 70s also digit by digit
+export const seRepiteEnDigitos = n => n >= 60 && n <= 79

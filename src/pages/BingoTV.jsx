@@ -1,0 +1,258 @@
+// /cantada-tv — the bingo draw on the hall TV (step 6 of bingo-plan-arquitectura.md; voice in step 7).
+// - ?draw=ID: conducts a real draw or a rehearsal with the admin session of this PC (/club-admin).
+// - ?demo=KEY: the whole draw runs in the browser with sample cards (nothing real, nothing saved);
+//   optional &cartones=600&seg=12.
+// The screen is a fixed 1920x1080 stage scaled to the TV, so it looks the same on any screen.
+// Keys: Space = pause / resume · + / - = seconds per ball.
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { motorDemo, motorReal } from '../lib/bingo-motor'
+import { BINGO_DEMO_KEY, pesos, numeroCarton, filas } from '../lib/bingo'
+import { CartonBingo } from '../components/bingo/carton-bingo'
+import Bolillero from '../components/bingo/bolillero'
+import './BingoTV.css'
+
+const PARAMS = new URLSearchParams(window.location.search)
+const DEMO = PARAMS.get('demo') === BINGO_DEMO_KEY
+const DRAW_ID = Number(PARAMS.get('draw')) || null
+const REVELA_MS = 2500
+const dormir = ms => new Promise(r => setTimeout(r, ms))
+const leerToken = () => { try { return localStorage.getItem('sc_admin_token') } catch { return null } }
+
+// Fixed 1920x1080 stage scaled to whatever screen it is on
+function useEscala() {
+  const [k, setK] = useState(1)
+  useEffect(() => {
+    const fit = () => setK(Math.min(window.innerWidth / 1920, window.innerHeight / 1080))
+    fit(); window.addEventListener('resize', fit)
+    return () => window.removeEventListener('resize', fit)
+  }, [])
+  return k
+}
+
+function Bolilla({ n, chica = false }) {
+  return <div className={`btv-bola${chica ? ' btv-bola--chica' : ''}`} style={{ '--h': `${((n - 1) / 10 | 0) * 40}` }}><b>{n}</b></div>
+}
+
+function Tablero({ bolillas }) {
+  const salio = new Set(bolillas)
+  const ultima = bolillas[bolillas.length - 1]
+  return (
+    <div className="btv-tablero">
+      {Array.from({ length: 90 }, (_, i) => i + 1).map(n => (
+        <span key={n} className={`${salio.has(n) ? 'on' : ''}${n === ultima ? ' ultima' : ''}`}>{n}</span>
+      ))}
+    </div>
+  )
+}
+
+// Prize sequence: "Se ha cantado línea" -> the winning cards are checked number by number -> "Línea correcta"
+function SecuenciaPremio({ premio, ganadores, bolillas, onSeguir }) {
+  const [fase, setFase] = useState('canto')   // canto | verifica | ok
+  const [tics, setTics] = useState(0)
+  const esLinea = premio === 'linea'
+  const mostrar = ganadores.slice(0, 4)
+  const aVerificar = g => (esLinea ? filas(g.grid)[g.fila].filter(n => n > 0) : g.grid.filter(n => n > 0))
+  const total = esLinea ? 5 : 15
+  useEffect(() => {
+    let vivo = true
+    ;(async () => {
+      await dormir(2800); if (!vivo) return
+      setFase('verifica')
+      for (let i = 1; i <= total; i++) { await dormir(esLinea ? 600 : 300); if (!vivo) return; setTics(i) }
+      await dormir(700); if (!vivo) return
+      setFase('ok')
+      await dormir(esLinea ? 9000 : 12000); if (!vivo) return
+      onSeguir()
+    })()
+    return () => { vivo = false }
+  }, []) // eslint-disable-line react-hooks/exhaustive-deps
+  const salio = new Set(bolillas)
+  const nombre = esLinea ? 'LÍNEA' : 'BINGO'
+  return (
+    <div className={`btv-premio btv-premio--${premio}`}>
+      {fase === 'canto'
+        ? <div className="btv-premio-canto">Se ha cantado<b>{nombre}</b></div>
+        : <>
+            <div className="btv-premio-tit">{fase === 'ok' ? `${nombre} CORRECTO`.replace('LÍNEA CORRECTO', 'LÍNEA CORRECTA') : 'Verificamos el cartón'}</div>
+            <div className={`btv-premio-cartones btv-premio-cartones--${mostrar.length}`}>
+              {mostrar.map(g => {
+                const nums = aVerificar(g)
+                return (
+                  <div key={`${g.serie}-${g.numero}`} className="btv-premio-carton">
+                    <CartonBingo numero={g.numero} serie={g.serie} grid={g.grid} grande={mostrar.length === 1}
+                      marcados={salio} verificados={new Set(nums.slice(0, tics))} fila={esLinea ? g.fila : null} titulo={fase === 'ok' ? g.nombre : null} />
+                  </div>
+                )
+              })}
+            </div>
+            {fase === 'ok' && (
+              <div className="btv-premio-ok">
+                {ganadores.length === 1
+                  ? <><b>{ganadores[0].nombre}</b> · Serie {ganadores[0].serie} · Cartón N° {numeroCarton(ganadores[0].numero)} · <em>{pesos(ganadores[0].monto)}</em></>
+                  : <><b>Empate: {ganadores.length} cartones</b> · {pesos(ganadores[0].monto)} cada uno{ganadores.length > 4 ? ` · y ${ganadores.length - 4} más` : ''}</>}
+                {esLinea && <div className="btv-premio-sigue">Continuamos a bingo</div>}
+              </div>
+            )}
+          </>}
+      {fase === 'ok' && <button type="button" className="btv-boton btv-boton--seguir" onClick={onSeguir}>{esLinea ? 'SEGUIR ›' : 'TERMINAR ›'}</button>}
+    </div>
+  )
+}
+
+function Final({ st }) {
+  const linea = st.ganadores.filter(g => g.premio === 'linea')
+  const bingo = st.ganadores.filter(g => g.premio === 'bingo')
+  const fila = (g, i) => <li key={i}><b>{g.nombre}</b><span>Serie {g.serie} · Cartón N° {numeroCarton(g.numero)}</span><em>{pesos(g.monto)}</em></li>
+  return (
+    <div className="btv-final">
+      <img src="/jackpoints/logo.webp" alt="Jackpoints" />
+      <h1>¡Gracias por jugar!</h1>
+      <div className="btv-final-cols">
+        <section><h2>Línea</h2><ul>{linea.map(fila)}</ul></section>
+        <section><h2>Bingo</h2><ul>{bingo.map(fila)}</ul></section>
+      </div>
+      <p className="btv-final-hash">{st.draw.llamadas} bolillas cantadas · huella del orden de las bolillas: <code>{st.draw.commitHash}</code></p>
+    </div>
+  )
+}
+
+export default function BingoTV() {
+  const escala = useEscala()
+  const token = useMemo(leerToken, [])
+  const motor = useMemo(() => {
+    if (DEMO) return motorDemo({ cartones: Math.max(6, Math.min(4000, Number(PARAMS.get('cartones')) || 600)), segundos: Math.max(3, Math.min(30, Number(PARAMS.get('seg')) || 12)) })
+    if (DRAW_ID && token) return motorReal(token, DRAW_ID)
+    return null
+  }, [token])
+  const [st, setSt] = useState(null)
+  const [error, setError] = useState('')
+  const [corriendo, setCorriendo] = useState(false)   // the conductor started (or resumed) the draw on this screen
+  const [girando, setGirando] = useState(false)
+  const [segundos, setSegundos] = useState(null)
+  const [revela, setRevela] = useState(REVELA_MS)   // spin time the engine asked for on the last ball
+  const ocupado = useRef(false)
+
+  useEffect(() => {
+    if (!motor) return
+    motor.estado().then(r => { setSt(r); setSegundos(s => s ?? r.draw.segundos) }).catch(err => setError(err.message || 'No se pudo cargar la cantada.'))
+  }, [motor])
+
+  // one ball per cycle: wait the cadence, ask for the next ball, spin until it can be shown
+  useEffect(() => {
+    if (!st || !corriendo || girando) return
+    const d = st.draw
+    if (d.status !== 'running' || d.pausado) return
+    const espera = d.llamadas === 0 ? 1500 : Math.max(500, (segundos || 12) * 1000 - revela)
+    const t = setTimeout(async () => {
+      if (ocupado.current) return
+      ocupado.current = true
+      setGirando(true)
+      try {
+        const r = await motor.avanzar(d.llamadas)
+        if (!r.repetido) { setRevela(r.revealInMs || REVELA_MS); await dormir(r.revealInMs || REVELA_MS) }
+        else await dormir(800)
+        setSt(r); setError('')
+      } catch (err) {
+        console.error('cantada avanzar:', err)
+        setError('Se cortó la conexión: reintentando…')
+        await dormir(3000)
+      } finally { ocupado.current = false; setGirando(false) }
+    }, espera)
+    return () => clearTimeout(t)
+  }, [st, corriendo, girando, segundos, motor, revela])
+
+  const accion = useCallback(async fn => {
+    try { setSt(await fn()); setError('') } catch (err) { console.error('cantada:', err); setError(err.message || 'No se pudo completar la acción.') }
+  }, [])
+
+  useEffect(() => {
+    const tecla = e => {
+      if (!st || !corriendo) return
+      if (e.code === 'Space') { e.preventDefault(); accion(() => motor.pausa(!st.draw.pausado)) }
+      if (e.key === '+') setSegundos(s => Math.min(30, (s || 12) + 1))
+      if (e.key === '-') setSegundos(s => Math.max(6, (s || 12) - 1))
+    }
+    window.addEventListener('keydown', tecla)
+    return () => window.removeEventListener('keydown', tecla)
+  }, [st, corriendo, motor, accion])
+
+  async function arrancar() {
+    try { await document.documentElement.requestFullscreen?.() } catch (err) { console.warn('pantalla completa:', err) }
+    if (st.draw.status === 'committed') await accion(() => motor.empezar())
+    setCorriendo(true)
+  }
+
+  if (!motor) {
+    return (
+      <div className="btv-aviso">
+        <h1>Cantada</h1>
+        <p>{DRAW_ID ? 'Para conducir la cantada, entrá primero a /club-admin en esta compu con tu usuario.' : 'Falta indicar qué cantada abrir.'}</p>
+      </div>
+    )
+  }
+
+  const d = st?.draw
+  const ultima = d?.bolillas[d.bolillas.length - 1]
+  const premioActual = d?.status === 'paused_line' ? 'linea' : d?.status === 'paused_bingo' ? 'bingo' : null
+  return (
+    <div className="btv">
+      <div className="btv-escenario" style={{ transform: `translate(-50%, -50%) scale(${escala})` }}>
+        {!st ? <div className="btv-cargando">{error || 'Cargando la cantada…'}</div> : !corriendo || d.status === 'committed' ? (
+          d.status === 'finished' ? <Final st={st} /> : (
+            <div className="btv-inicio">
+              {DEMO && <div className="btv-demo">DEMO · datos de ejemplo</div>}
+              {st.edicion.sim && !DEMO && <div className="btv-demo">ENSAYO · nombres ficticios</div>}
+              <img src="/jackpoints/logo.webp" alt="Jackpoints" />
+              <h1>{st.edicion.titulo}</h1>
+              <div className="btv-inicio-datos">
+                <span><b>{d.cartones.toLocaleString('es-AR')}</b> cartones en juego</span>
+                <span>Línea <b>{pesos(st.edicion.premioLinea)}</b></span>
+                <span>Bingo <b>{pesos(st.edicion.premioBingo)}</b></span>
+              </div>
+              <button type="button" className="btv-boton" onClick={arrancar}>{d.status === 'committed' ? 'EMPEZAR LA CANTADA' : 'CONTINUAR LA CANTADA'}</button>
+              <p className="btv-inicio-ayuda">Se pone en pantalla completa · Espacio: pausa · + / −: segundos por bolilla</p>
+              {error && <p className="btv-error">{error}</p>}
+            </div>
+          )
+        ) : d.status === 'finished' ? <Final st={st} /> : (
+          <div className="btv-juego">
+            <header className="btv-cab">
+              <img src="/jackpoints/logo.webp" alt="" />
+              <div className="btv-cab-tit">{st.edicion.titulo}{DEMO ? ' · DEMO' : st.edicion.sim ? ' · ENSAYO' : ''}</div>
+              <div className="btv-cab-premios">
+                <span className={d.lineaEn !== null ? 'hecho' : ''}>LÍNEA <b>{pesos(st.edicion.premioLinea)}</b></span>
+                <span>BINGO <b>{pesos(st.edicion.premioBingo)}</b></span>
+              </div>
+            </header>
+            <div className="btv-izq">
+              <Bolillero bolillas={d.bolillas} girando={girando} />
+              <div className="btv-salida">
+                <div className="btv-actual">{girando || !ultima ? <span className="btv-actual-espera">{d.llamadas === 0 && !girando ? 'Comenzamos' : ''}</span> : <Bolilla key={ultima} n={ultima} />}</div>
+                <div className="btv-ultimas">
+                  <small>Últimas</small>
+                  <div>{d.bolillas.slice(-6, -1).reverse().map(n => <Bolilla key={n} n={n} chica />)}</div>
+                </div>
+              </div>
+            </div>
+            <div className="btv-der">
+              <Tablero bolillas={girando ? d.bolillas : d.bolillas} />
+              <div className="btv-contadores">
+                <div><b>{d.llamadas}</b><small>bolillas</small></div>
+                <div><b>{d.cartones.toLocaleString('es-AR')}</b><small>cartones</small></div>
+                {d.a1Linea !== null && <div className="btv-cerca"><b>{d.a1Linea}</b><small>a 1 de línea</small></div>}
+                <div className="btv-cerca"><b>{d.a1Bingo}</b><small>a 1 de bingo</small></div>
+              </div>
+            </div>
+            {d.pausado && <div className="btv-pausa">PAUSA</div>}
+            {error && <div className="btv-error btv-error--juego">{error}</div>}
+            {premioActual && (
+              <SecuenciaPremio key={premioActual} premio={premioActual} bolillas={d.bolillas}
+                ganadores={st.ganadores.filter(g => g.premio === premioActual)} onSeguir={() => accion(() => motor.reanudar())} />
+            )}
+            <div className="btv-hud">{segundos} s por bolilla · Espacio: pausa · + / −: ritmo</div>
+          </div>
+        )}
+      </div>
+    </div>
+  )
+}

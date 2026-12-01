@@ -3,7 +3,7 @@
 import { useState, useEffect } from 'react'
 import {
   adminBingoConfig, adminBingoSetConfig, adminBingoEdiciones, adminBingoEdicion,
-  adminBingoCrearEdicion, adminBingoEditarEdicion,
+  adminBingoCrearEdicion, adminBingoEditarEdicion, adminBingoSellar, adminBingoCrearEnsayo, adminBingoBorrarEnsayo,
 } from '../../api/client'
 import './bingo-admin.css'
 
@@ -50,6 +50,7 @@ export default function BingoAdmin({ token, toast }) {
 
   if (!cfg || !ediciones) return <p className="ca__cargando">Cargando…</p>
   const reales = ediciones.filter(e => !e.is_sim)
+  const ensayos = ediciones.filter(e => e.is_sim)
 
   return (
     <>
@@ -100,6 +101,8 @@ export default function BingoAdmin({ token, toast }) {
           ))}
         </div>
       </section>
+
+      <Ensayos token={token} toast={toast} ensayos={ensayos} onCambio={cargar} />
     </>
   )
 }
@@ -134,6 +137,45 @@ function ReglasEntrega({ cfg, onGuardar }) {
           <button className="ca__btn ca__btn--ok" disabled={!valido} onClick={() => onGuardar(Object.fromEntries(REGLAS.map(([k]) => [k, Number(v[k])])))}>Guardar reglas</button>
           <button className="ca__btn" onClick={() => setV(inicial())}>Descartar</button>
         </div>
+      )}
+    </section>
+  )
+}
+
+// Rehearsals: a fake draw (sample cards, fictitious names) to try the hall TV. Never real members.
+function Ensayos({ token, toast, ensayos, onCambio }) {
+  const [v, setV] = useState({ cartones: '600', segundos: '12' })
+  const [creando, setCreando] = useState(false)
+  async function crear() {
+    setCreando(true)
+    try {
+      const r = await adminBingoCrearEnsayo(token, { cartones: Number(v.cartones), segundos: Number(v.segundos) })
+      toast.show(`Ensayo listo (cantada ${r.drawId}): tocá abrir en la lista`)
+      onCambio()
+    } catch (err) { toast.show(err.message, 'err') }
+    finally { setCreando(false) }
+  }
+  async function borrar(id) {
+    try { await adminBingoBorrarEnsayo(token, id); toast.show('Ensayo borrado'); onCambio() }
+    catch (err) { toast.show(err.message, 'err') }
+  }
+  return (
+    <section className="ca__bloque">
+      <h2 className="ca__bloque-tit">Ensayo en la tele</h2>
+      <p className="bga__ayuda">Una cantada de prueba con cartones de ejemplo y nombres ficticios, para probar la tele de la sala. No toca socios ni premios reales.</p>
+      <div className="bga__fila">
+        <label className="bga__campo"><span className="bga__lbl">Cartones</span><input type="number" min={6} max={4000} value={v.cartones} onChange={e => setV(x => ({ ...x, cartones: e.target.value }))} /></label>
+        <label className="bga__campo"><span className="bga__lbl">Segundos por bolilla</span><input type="number" min={6} max={60} value={v.segundos} onChange={e => setV(x => ({ ...x, segundos: e.target.value }))} /></label>
+        <button className="ca__btn ca__btn--ok" disabled={creando} onClick={crear}>{creando ? 'Preparando…' : 'Crear ensayo'}</button>
+      </div>
+      {ensayos.length > 0 && (
+        <ul className="bga__datos">
+          {ensayos.map(e => (
+            <li key={e.id}>{e.title} · {e.draw_status === 'finished' ? 'terminado' : e.balls_called ? `${e.balls_called} bolillas` : 'sin empezar'}
+              {' '}{e.draw_id && <a href={`/cantada-tv?draw=${e.draw_id}`} target="_blank" rel="noopener noreferrer">abrir</a>}
+              {' · '}<button className="bga__link" onClick={() => borrar(e.id)}>borrar</button></li>
+          ))}
+        </ul>
       )}
     </section>
   )
@@ -224,6 +266,14 @@ function DetalleEdicion({ token, toast, id, onEditar, onCambio }) {
   }
   useEffect(() => { cargar() }, [id])
 
+  async function sellar() {
+    const antes = new Date() < new Date(d.edicion.cutoff_at)
+    if (!window.confirm(antes
+      ? 'Todavía no llegó el cierre de cartones. ¿Sellar igual? Desde ahora no se entregan más cartones.'
+      : '¿Sellar la edición? Se cierran los cartones y se fija el orden de las bolillas.')) return
+    try { await adminBingoSellar(token, id, antes); toast.show('Edición sellada: lista para cantar'); await cargar(); onCambio() }
+    catch (err) { toast.show(err.message, 'err') }
+  }
   async function cancelar() {
     if (!window.confirm('¿Cancelar esta edición? Los cartones quedan guardados pero no se canta.')) return
     try { await adminBingoEditarEdicion(token, id, { status: 'cancelled' }); toast.show('Edición cancelada'); onCambio() }
@@ -256,9 +306,16 @@ function DetalleEdicion({ token, toast, id, onEditar, onCambio }) {
           <ol className="bga__top">{d.top.map(r => <li key={r.dni}><span>{r.name}</span><b>{r.cartones}</b></li>)}</ol>
         </>
       )}
+      {d.draw && (
+        <div className="bga__fila" style={{ marginTop: 14 }}>
+          <span>Cantada: {d.draw.status === 'finished' ? 'terminada' : d.draw.status === 'committed' ? 'lista para empezar' : `en curso (${d.draw.balls_called} bolillas)`}</span>
+          <a className="ca__btn ca__btn--ok" href={`/cantada-tv?draw=${d.draw.id}`} target="_blank" rel="noopener noreferrer">Abrir la tele</a>
+        </div>
+      )}
       {e.status === 'open' && (
         <div className="bga__fila" style={{ marginTop: 14 }}>
           <button className="ca__btn" onClick={() => onEditar(e)}>Editar</button>
+          <button className="ca__btn ca__btn--ok" onClick={sellar}>Sellar y preparar la cantada</button>
           <button className="ca__btn" onClick={cancelar}>Cancelar edición</button>
         </div>
       )}

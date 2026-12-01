@@ -851,3 +851,14 @@ export const adminBingoCrearEdicion = (token, body) =>
   api('/api/admin/bingo/ediciones', { method: 'POST', headers: authHeaders(token), body: JSON.stringify(body) })
 export const adminBingoEditarEdicion = (token, id, body) =>
   api(`/api/admin/bingo/edicion/${id}`, { method: 'PATCH', headers: authHeaders(token), body: JSON.stringify(body) })
+export const adminBingoSellar = (token, id, forzar = false) =>
+  api(`/api/admin/bingo/edicion/${id}/sellar`, { method: 'POST', headers: authHeaders(token), body: JSON.stringify({ forzar }) })
+// draw conductor: accion = state | start | advance | resume | pause | unpause
+export const adminBingoDraw = (token, drawId, accion, body) => accion === 'state'
+  ? api(`/api/admin/bingo/draw/${drawId}/state`, { headers: authHeaders(token) })
+  : api(`/api/admin/bingo/draw/${drawId}/${accion}`, { method: 'POST', headers: authHeaders(token), body: JSON.stringify(body || {}) })
+// rehearsal on the hall TV with fake names (never real members)
+export const adminBingoCrearEnsayo = (token, body) =>
+  api('/api/admin/bingo/sim', { method: 'POST', headers: authHeaders(token), body: JSON.stringify(body) })
+export const adminBingoBorrarEnsayo = (token, edicionId) =>
+  api(`/api/admin/bingo/sim/${edicionId}`, { method: 'DELETE', headers: authHeaders(token) })

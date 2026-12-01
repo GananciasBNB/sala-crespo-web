@@ -1,0 +1,136 @@
+// Air-blower bingo machine on a <canvas>: a glass sphere with every ball still in play, numbered and
+// coloured by tens, moving with simple physics (gravity, air jets, ball-to-ball and glass collisions).
+// Calm air while waiting; strong turbulence while a ball is being drawn (girando). When a number is
+// called, its ball is pulled up to the exit at the top and leaves the sphere.
+import { useEffect, useRef } from 'react'
+
+const W = 560, H = 600              // drawing size (the TV stage scales it)
+const CX = W / 2, CY = 300, R = 245  // sphere
+const BR = 17                        // ball radius
+const SALIDA = { x: CX, y: CY - R - 30 }
+
+const colorDe = n => `hsl(${((n - 1) / 10 | 0) * 40} 85% 56%)`
+
+function crearBola(n) {
+  const a = Math.random() * Math.PI * 2, d = Math.random() * (R - BR * 2)
+  return { n, x: CX + Math.cos(a) * d, y: CY + Math.sin(a) * d * 0.6 + R * 0.3, vx: (Math.random() - 0.5) * 200, vy: (Math.random() - 0.5) * 200, sale: 0 }
+}
+
+export default function Bolillero({ bolillas, girando }) {
+  const canvasRef = useRef(null)
+  const bolasRef = useRef(null)
+  const girandoRef = useRef(girando)
+  useEffect(() => { girandoRef.current = girando }, [girando])
+
+  // balls leave when their number is called (pulled to the exit first)
+  useEffect(() => {
+    const salieron = new Set(bolillas)
+    if (!bolasRef.current) {
+      bolasRef.current = Array.from({ length: 90 }, (_, i) => i + 1).filter(n => !salieron.has(n)).map(crearBola)
+      return
+    }
+    for (const b of bolasRef.current) if (salieron.has(b.n) && !b.sale) b.sale = performance.now()
+  }, [bolillas])
+
+  useEffect(() => {
+    const cv = canvasRef.current
+    const ctx = cv.getContext('2d')
+    const dpr = 2
+    cv.width = W * dpr; cv.height = H * dpr
+    ctx.scale(dpr, dpr)
+    let raf = 0, prev = performance.now()
+
+    const fisica = (dt, ahora) => {
+      const bolas = bolasRef.current || []
+      const fuerte = girandoRef.current
+      for (const b of bolas) {
+        if (b.sale) {   // pulled to the exit, then gone
+          const k = Math.min(1, (ahora - b.sale) / 650)
+          b.x += (SALIDA.x - b.x) * Math.min(1, dt * 9); b.y += (SALIDA.y - b.y) * Math.min(1, dt * 9)
+          b.fuera = k >= 1
+          continue
+        }
+        b.vy += 900 * dt   // gravity
+        const abajo = (b.y - CY) / R   // -1 top .. 1 bottom: the jets blow from the bottom
+        if (fuerte) {
+          b.vx += (Math.random() - 0.5) * 5200 * dt
+          b.vy -= (900 + Math.random() * 2600) * dt * (0.6 + Math.max(0, abajo))
+        } else if (abajo > 0.35 && Math.random() < 0.06) {
+          b.vy -= 380 + Math.random() * 520; b.vx += (Math.random() - 0.5) * 260
+        }
+        b.vx *= 0.996; b.vy *= 0.996
+        b.x += b.vx * dt; b.y += b.vy * dt
+        const dx = b.x - CX, dy = b.y - CY, d = Math.hypot(dx, dy), lim = R - BR - 4
+        if (d > lim) {   // bounce on the glass
+          const nx = dx / d, ny = dy / d
+          b.x = CX + nx * lim; b.y = CY + ny * lim
+          const vn = b.vx * nx + b.vy * ny
+          if (vn > 0) { b.vx -= 1.75 * vn * nx; b.vy -= 1.75 * vn * ny }
+        }
+      }
+      for (let i = 0; i < bolas.length; i++) {   // ball-to-ball
+        const a = bolas[i]; if (a.sale) continue
+        for (let j = i + 1; j < bolas.length; j++) {
+          const b = bolas[j]; if (b.sale) continue
+          const dx = b.x - a.x, dy = b.y - a.y, d2 = dx * dx + dy * dy, min = BR * 2
+          if (d2 > 0 && d2 < min * min) {
+            const d = Math.sqrt(d2), nx = dx / d, ny = dy / d, solap = (min - d) / 2
+            a.x -= nx * solap; a.y -= ny * solap; b.x += nx * solap; b.y += ny * solap
+            const rv = (b.vx - a.vx) * nx + (b.vy - a.vy) * ny
+            if (rv < 0) { const imp = -rv * 0.9; a.vx -= imp * nx; a.vy -= imp * ny; b.vx += imp * nx; b.vy += imp * ny }
+          }
+        }
+      }
+      bolasRef.current = bolas.filter(b => !b.fuera)
+    }
+
+    const bola = b => {
+      const g = ctx.createRadialGradient(b.x - BR * 0.35, b.y - BR * 0.4, BR * 0.15, b.x, b.y, BR)
+      g.addColorStop(0, '#fff'); g.addColorStop(0.35, colorDe(b.n)); g.addColorStop(1, `hsl(${((b.n - 1) / 10 | 0) * 40} 80% 28%)`)
+      ctx.fillStyle = g
+      ctx.beginPath(); ctx.arc(b.x, b.y, BR, 0, Math.PI * 2); ctx.fill()
+      ctx.fillStyle = '#fff'
+      ctx.beginPath(); ctx.arc(b.x, b.y, BR * 0.58, 0, Math.PI * 2); ctx.fill()
+      ctx.fillStyle = '#0b1526'; ctx.font = `700 ${BR * 0.78}px Oswald, sans-serif`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'
+      ctx.fillText(String(b.n), b.x, b.y + 1)
+    }
+
+    const dibujar = () => {
+      ctx.clearRect(0, 0, W, H)
+      // stand
+      const pie = ctx.createLinearGradient(0, CY + R - 20, 0, H)
+      pie.addColorStop(0, '#f0d275'); pie.addColorStop(1, '#7a5a12')
+      ctx.fillStyle = pie
+      ctx.beginPath(); ctx.moveTo(CX - 70, CY + R - 6); ctx.lineTo(CX + 70, CY + R - 6); ctx.lineTo(CX + 130, H - 8); ctx.lineTo(CX - 130, H - 8); ctx.closePath(); ctx.fill()
+      // back of the glass
+      const fondo = ctx.createRadialGradient(CX, CY + 40, 40, CX, CY, R)
+      fondo.addColorStop(0, 'rgba(120,170,255,.10)'); fondo.addColorStop(1, 'rgba(120,170,255,.22)')
+      ctx.fillStyle = fondo; ctx.beginPath(); ctx.arc(CX, CY, R, 0, Math.PI * 2); ctx.fill()
+      // balls (the ones leaving drawn last, on top)
+      const bolas = bolasRef.current || []
+      bolas.filter(b => !b.sale).forEach(bola)
+      // exit tube
+      ctx.fillStyle = 'rgba(160,200,255,.18)'; ctx.strokeStyle = '#c9a84c'; ctx.lineWidth = 4
+      ctx.beginPath(); ctx.roundRect(CX - 26, SALIDA.y - 24, 52, 70, 10); ctx.fill(); ctx.stroke()
+      bolas.filter(b => b.sale).forEach(bola)
+      // glass rim and shine
+      ctx.lineWidth = 7; ctx.strokeStyle = '#c9a84c'; ctx.beginPath(); ctx.arc(CX, CY, R, 0, Math.PI * 2); ctx.stroke()
+      ctx.lineWidth = 2; ctx.strokeStyle = 'rgba(255,255,255,.35)'; ctx.beginPath(); ctx.arc(CX, CY, R - 8, 0, Math.PI * 2); ctx.stroke()
+      const brillo = ctx.createLinearGradient(CX - R, CY - R, CX, CY)
+      brillo.addColorStop(0, 'rgba(255,255,255,.28)'); brillo.addColorStop(1, 'rgba(255,255,255,0)')
+      ctx.fillStyle = brillo; ctx.beginPath(); ctx.ellipse(CX - R * 0.38, CY - R * 0.42, R * 0.42, R * 0.2, -0.7, 0, Math.PI * 2); ctx.fill()
+    }
+
+    const paso = ahora => {
+      const dt = Math.min(0.033, (ahora - prev) / 1000); prev = ahora
+      // two half steps keep fast balls from tunnelling through each other
+      fisica(dt / 2, ahora); fisica(dt / 2, ahora)
+      dibujar()
+      raf = requestAnimationFrame(paso)
+    }
+    raf = requestAnimationFrame(paso)
+    return () => cancelAnimationFrame(raf)
+  }, [])
+
+  return <canvas ref={canvasRef} className="bolillero-canvas" style={{ width: W, height: H }} aria-label="Bolillero" />
+}
