@@ -11,12 +11,14 @@ import { motorDemo, motorReal } from '../lib/bingo-motor'
 import { BINGO_DEMO_KEY, pesos, numeroCarton, filas } from '../lib/bingo'
 import { CartonBingo } from '../components/bingo/carton-bingo'
 import Bolillero from '../components/bingo/bolillero'
+import PropuestasBolillero from '../components/bingo/propuestas-bolillero'
 import { crearLocutor, crearEfectos, VOCES_CANTADA, vozDisponible, clipBolilla, clipsCarton } from '../lib/bingo-audio'
 import './BingoTV.css'
 
 const PARAMS = new URLSearchParams(window.location.search)
 const DEMO = PARAMS.get('demo') === BINGO_DEMO_KEY
 const DRAW_ID = Number(PARAMS.get('draw')) || null
+const PROPUESTAS = DEMO && PARAMS.has('propuestas')   // compare machine designs side by side
 const REVELA_MS = 2500
 const SALIDA_MS = 1100   // the ball sinks and drops down the tube (components/bingo/bolillero.jsx): then it is called out
 const dormir = ms => new Promise(r => setTimeout(r, ms))
@@ -151,6 +153,8 @@ export default function BingoTV() {
   const [cargaVoz, setCargaVoz] = useState(null)   // 0..1 while the voice downloads
   const locutor = useRef(null)
   const efectos = useRef(null)
+  const [arrancando, setArrancando] = useState(false)   // start tapped: the button locks at once
+  const [presentando, setPresentando] = useState(false) // intro being said: the first ball waits
   const dicho = useRef({ cerca: false, fin: false })
 
   useEffect(() => {
@@ -175,7 +179,7 @@ export default function BingoTV() {
 
   // one ball per cycle: wait the cadence, ask for the next ball, spin until it can be shown
   useEffect(() => {
-    if (!st || !corriendo || girando) return
+    if (!st || !corriendo || girando || presentando) return
     const d = st.draw
     if (d.status !== 'running' || d.pausado) return
     const espera = d.llamadas === 0 ? 1500 : Math.max(500, (segundos || 12) * 1000 - revela)
@@ -203,7 +207,7 @@ export default function BingoTV() {
       } finally { ocupado.current = false; setGirando(false) }
     }, espera)
     return () => clearTimeout(t)
-  }, [st, corriendo, girando, segundos, motor, revela])
+  }, [st, corriendo, girando, segundos, motor, revela, presentando])
 
   const accion = useCallback(async fn => {
     try { setSt(await fn()); setError('') } catch (err) { console.error('cantada:', err); setError(err.message || 'No se pudo completar la acción.') }
@@ -225,8 +229,13 @@ export default function BingoTV() {
     return () => window.removeEventListener('keydown', tecla)
   }, [st, corriendo, motor, accion, voz, hayVoz]) // eslint-disable-line react-hooks/exhaustive-deps
 
+  // One tap is enough: the button locks at once, the voice loads (with its %), the draw screen shows
+  // and the intro is said there while the first ball waits. (Before, the intro played on the start
+  // screen with no feedback and people tapped again, restarting it.)
   async function arrancar() {
-    try { await document.documentElement.requestFullscreen?.() } catch (err) { console.warn('pantalla completa:', err) }
+    if (arrancando) return
+    setArrancando(true)
+    document.documentElement.requestFullscreen?.().catch(err => console.warn('pantalla completa:', err))
     // this tap unlocks audio in the browser; the whole voice pack loads now so every ball sounds on time
     const e = crearEfectos()
     e.preparar().then(() => { efectos.current = e; e.ambiente(true) }).catch(err => console.warn('efectos:', err))
@@ -236,17 +245,27 @@ export default function BingoTV() {
       try { await l.preparar(p => setCargaVoz(p)); locutor.current = l } catch (err) { console.error('voz:', err); setError('No se pudo cargar la voz: la cantada sigue sin audio.') }
       setCargaVoz(null)
     }
-    if (st.draw.status === 'committed') {
-      await locutor.current?.decir(['intro', 'cartones-cerrados', 'comenzamos'])
-      await accion(() => motor.empezar())
-    }
+    const nueva = st.draw.status === 'committed'
+    if (nueva) await accion(() => motor.empezar())
     setCorriendo(true)
+    if (nueva) {
+      setPresentando(true)
+      await Promise.all([locutor.current?.decir(['intro', 'cartones-cerrados', 'comenzamos']), dormir(2500)])
+      setPresentando(false)
+    }
   }
   // the goodbye, once, when the draw ends on this screen
   useEffect(() => {
     if (corriendo && st?.draw.status === 'finished' && !dicho.current.fin) { dicho.current.fin = true; efectos.current?.ambiente(false); locutor.current?.decir('outro') }
   }, [corriendo, st])
 
+  if (PROPUESTAS) {
+    return (
+      <div className="btv">
+        <div className="btv-escenario" style={{ transform: `translate(-50%, -50%) scale(${escala})` }}><PropuestasBolillero /></div>
+      </div>
+    )
+  }
   if (!motor) {
     return (
       <div className="btv-aviso">
@@ -282,8 +301,8 @@ export default function BingoTV() {
                   </button>
                 ))}
               </div>
-              {cargaVoz !== null
-                ? <div className="btv-carga">Cargando la voz… {Math.round(cargaVoz * 100)}%</div>
+              {arrancando
+                ? <div className="btv-carga">{cargaVoz !== null ? `Cargando la voz… ${Math.round(cargaVoz * 100)}%` : 'Arrancando…'}</div>
                 : <button type="button" className="btv-boton" onClick={arrancar}>{d.status === 'committed' ? 'EMPEZAR LA CANTADA' : 'CONTINUAR LA CANTADA'}</button>}
               <p className="btv-inicio-ayuda">Se pone en pantalla completa · Espacio: pausa · + / −: segundos por bolilla</p>
               {error && <p className="btv-error">{error}</p>}
@@ -301,16 +320,18 @@ export default function BingoTV() {
             </header>
             <div className="btv-izq">
               <Bolillero bolillas={d.bolillas} girando={girando} />
-              <div className="btv-salida">
-                <div className="btv-actual">{girando || !ultima ? <span className="btv-actual-espera">{d.llamadas === 0 && !girando ? 'Comenzamos' : ''}</span> : <Bolilla key={ultima} n={ultima} />}</div>
-                <div className="btv-ultimas">
-                  <small>Últimas</small>
-                  <div>{d.bolillas.slice(-5, -1).reverse().map(n => <Bolilla key={n} n={n} chica />)}</div>
-                </div>
-              </div>
+              <div className="btv-actual">{girando || !ultima ? <span className="btv-actual-espera">{d.llamadas === 0 && !girando ? 'Comenzamos' : ''}</span> : <Bolilla key={ultima} n={ultima} />}</div>
             </div>
             <div className="btv-der">
-              <Tablero bolillas={girando ? d.bolillas : d.bolillas} />
+              <div className="btv-ultimas">
+                <small>Últimas bolillas</small>
+                <div>
+                  {d.bolillas.length < 2
+                    ? <span className="btv-ultimas-vacio">Acá van apareciendo las bolillas anteriores</span>
+                    : d.bolillas.slice(-9, -1).reverse().map((n, i) => <div key={n} className={i === 0 ? 'btv-ultima-1' : ''}><Bolilla n={n} chica /></div>)}
+                </div>
+              </div>
+              <Tablero bolillas={d.bolillas} />
               <div className="btv-contadores">
                 <div><b>{d.llamadas}</b><small>bolillas</small></div>
                 <div><b>{d.cartones.toLocaleString('es-AR')}</b><small>cartones</small></div>
