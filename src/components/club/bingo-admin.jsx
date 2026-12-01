@@ -1,0 +1,227 @@
+// Bingo Jackpoints section of the Club panel: global switch + name, editions (create/edit/cancel)
+// and how many cards each edition has. The draw itself runs from /cantada-tv.
+import { useState, useEffect } from 'react'
+import {
+  adminBingoConfig, adminBingoSetConfig, adminBingoEdiciones, adminBingoEdicion,
+  adminBingoCrearEdicion, adminBingoEditarEdicion,
+} from '../../api/client'
+import './bingo-admin.css'
+
+const TZ = 'America/Argentina/Buenos_Aires'
+const pesos = n => '$' + Math.round(Number(n) || 0).toLocaleString('es-AR')
+const fechaTxt = iso => iso ? new Date(iso).toLocaleString('es-AR', { timeZone: TZ, weekday: 'short', day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' }) : '—'
+
+// <input type="datetime-local"> works in Argentina time regardless of the browser's zone
+function aInputAR(iso) {
+  if (!iso) return ''
+  const p = Object.fromEntries(new Intl.DateTimeFormat('en-CA', { timeZone: TZ, year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' })
+    .formatToParts(new Date(iso)).map(x => [x.type, x.value]))
+  return `${p.year}-${p.month}-${p.day}T${p.hour}:${p.minute}`
+}
+const desdeInputAR = v => (v ? new Date(`${v}:00-03:00`).toISOString() : null)
+
+const ESTADOS = {
+  open: { txt: 'Recibiendo cartones', cls: 'ok' },
+  frozen: { txt: 'Cartones cerrados', cls: 'ojo' },
+  done: { txt: 'Cantada terminada', cls: 'neutro' },
+  cancelled: { txt: 'Cancelada', cls: 'mal' },
+}
+
+const VACIO = { title: '', drawAt: '', cutoffAt: '', opensAt: '', prizeLine: '40000', prizeBingo: '110000', bonusPresenceLine: '0', bonusPresenceBingo: '0', tieMode: 'split', maxCardsPerMember: '', ballSeconds: '12' }
+
+export default function BingoAdmin({ token, toast }) {
+  const [cfg, setCfg] = useState(null)
+  const [ediciones, setEdiciones] = useState(null)
+  const [abierta, setAbierta] = useState(null)   // edition id whose detail is shown
+  const [form, setForm] = useState(null)         // { id?: number, ...fields }
+
+  async function cargar() {
+    try {
+      const [c, e] = await Promise.all([adminBingoConfig(token), adminBingoEdiciones(token)])
+      setCfg(c); setEdiciones(e.ediciones)
+    } catch (err) { toast.show(err.message, 'err') }
+  }
+  useEffect(() => { cargar() }, [])
+
+  async function guardarCfg(patch) {
+    try { setCfg(await adminBingoSetConfig(token, patch)); toast.show('Guardado') }
+    catch (err) { toast.show(err.message, 'err') }
+  }
+
+  if (!cfg || !ediciones) return <p className="ca__cargando">Cargando…</p>
+  const reales = ediciones.filter(e => !e.is_sim)
+
+  return (
+    <>
+      <section className="ca__bloque">
+        <h2 className="ca__bloque-tit">Estado</h2>
+        <div className={`ca__nw ${cfg.activo ? 'ca__nw--ok' : 'ca__nw--ojo'}`}>
+          <div className="ca__nw-pct">{cfg.activo ? 'Prendido' : 'Apagado'}</div>
+          <div className="ca__nw-txt">
+            {cfg.activo
+              ? 'Cada check-in en la máquina le da un cartón al socio para la edición abierta.'
+              : 'No se entregan cartones. Prendelo cuando haya una edición creada.'}
+          </div>
+          <div className="ca__nw-edit">
+            <button className={`ca__btn ${cfg.activo ? '' : 'ca__btn--ok'}`} onClick={() => guardarCfg({ activo: !cfg.activo })}>
+              {cfg.activo ? 'Apagar' : 'Prender'}
+            </button>
+          </div>
+        </div>
+        <NombreEditable valor={cfg.nombre} onGuardar={nombre => guardarCfg({ nombre })} />
+      </section>
+
+      <section className="ca__bloque">
+        <h2 className="ca__bloque-tit">Ediciones</h2>
+        {!form && <button className="ca__btn ca__btn--ok" onClick={() => setForm({ ...VACIO, title: `${cfg.nombre} · ${new Date().toLocaleDateString('es-AR', { month: 'long', timeZone: TZ })}` })}>+ Nueva edición</button>}
+        {form && <FormEdicion token={token} toast={toast} form={form} setForm={setForm} onListo={() => { setForm(null); cargar() }} />}
+        {!reales.length && !form && <p className="ca__nw-vacio" style={{ marginTop: 14 }}>Todavía no hay ediciones.</p>}
+        <div className="bga__lista">
+          {reales.map(e => (
+            <div key={e.id} className="bga__ed">
+              <button className="bga__ed-cab" onClick={() => setAbierta(abierta === e.id ? null : e.id)}>
+                <div>
+                  <div className="bga__ed-tit">{e.title}</div>
+                  <div className="bga__ed-sub">Cantada: {fechaTxt(e.draw_at)} · {e.cartones} cartones de {e.socios} socios</div>
+                </div>
+                <span className={`bga__pill bga__pill--${ESTADOS[e.status]?.cls || 'neutro'}`}>{ESTADOS[e.status]?.txt || e.status}</span>
+              </button>
+              {abierta === e.id && <DetalleEdicion token={token} toast={toast} id={e.id}
+                onEditar={d => setForm({
+                  id: d.id, title: d.title, drawAt: aInputAR(d.draw_at), cutoffAt: aInputAR(d.cutoff_at), opensAt: aInputAR(d.opens_at),
+                  prizeLine: String(d.prize_line), prizeBingo: String(d.prize_bingo),
+                  bonusPresenceLine: String(d.bonus_presence_line), bonusPresenceBingo: String(d.bonus_presence_bingo),
+                  tieMode: d.tie_mode, maxCardsPerMember: d.max_cards_per_member ? String(d.max_cards_per_member) : '', ballSeconds: String(d.ball_seconds),
+                })}
+                onCambio={cargar} />}
+            </div>
+          ))}
+        </div>
+      </section>
+    </>
+  )
+}
+
+function NombreEditable({ valor, onGuardar }) {
+  const [editando, setEditando] = useState(false)
+  const [v, setV] = useState(valor)
+  return (
+    <div className="bga__nombre">
+      <span className="bga__lbl">Nombre público</span>
+      {editando ? (
+        <div className="bga__fila">
+          <input value={v} maxLength={60} onChange={e => setV(e.target.value)} autoFocus />
+          <button className="ca__btn ca__btn--ok" onClick={() => { onGuardar(v.trim()); setEditando(false) }} disabled={!v.trim()}>Guardar</button>
+          <button className="ca__btn" onClick={() => { setV(valor); setEditando(false) }}>Cancelar</button>
+        </div>
+      ) : (
+        <div className="bga__fila"><strong>{valor}</strong><button className="ca__btn" onClick={() => setEditando(true)}>Cambiar</button></div>
+      )}
+    </div>
+  )
+}
+
+function FormEdicion({ token, toast, form, setForm, onListo }) {
+  const [guardando, setGuardando] = useState(false)
+  const set = (k, v) => setForm(f => ({ ...f, [k]: v }))
+  const campo = (k, label, props = {}) => (
+    <label className="bga__campo">
+      <span className="bga__lbl">{label}</span>
+      <input value={form[k]} onChange={e => set(k, e.target.value)} {...props} />
+    </label>
+  )
+
+  async function guardar() {
+    if (!form.title.trim() || !form.drawAt) { toast.show('Completá el nombre y la fecha de la cantada.', 'err'); return }
+    const body = {
+      title: form.title.trim(), drawAt: desdeInputAR(form.drawAt),
+      cutoffAt: desdeInputAR(form.cutoffAt), opensAt: desdeInputAR(form.opensAt),
+      prizeLine: Number(form.prizeLine), prizeBingo: Number(form.prizeBingo),
+      bonusPresenceLine: Number(form.bonusPresenceLine || 0), bonusPresenceBingo: Number(form.bonusPresenceBingo || 0),
+      tieMode: form.tieMode, maxCardsPerMember: form.maxCardsPerMember === '' ? null : Number(form.maxCardsPerMember),
+      ballSeconds: Number(form.ballSeconds),
+    }
+    setGuardando(true)
+    try {
+      if (form.id) await adminBingoEditarEdicion(token, form.id, body)
+      else await adminBingoCrearEdicion(token, body)
+      toast.show(form.id ? 'Edición actualizada' : 'Edición creada')
+      onListo()
+    } catch (err) { toast.show(err.message, 'err') }
+    finally { setGuardando(false) }
+  }
+
+  return (
+    <div className="bga__form">
+      {campo('title', 'Nombre de la edición', { maxLength: 80 })}
+      <div className="bga__grid">
+        {campo('drawAt', 'Cantada (día y hora)', { type: 'datetime-local' })}
+        {campo('cutoffAt', 'Cierre de cartones (vacío = 30 min antes)', { type: 'datetime-local' })}
+        {campo('opensAt', 'Desde (vacío = donde cerró la anterior)', { type: 'datetime-local' })}
+        {campo('ballSeconds', 'Segundos por bolilla', { type: 'number', min: 6, max: 60 })}
+        {campo('prizeLine', 'Premio línea ($)', { type: 'number', step: 1000, min: 0 })}
+        {campo('prizeBingo', 'Premio bingo ($)', { type: 'number', step: 1000, min: 0 })}
+        {campo('bonusPresenceLine', 'Extra si está en la sala: línea ($)', { type: 'number', step: 1000, min: 0 })}
+        {campo('bonusPresenceBingo', 'Extra si está en la sala: bingo ($)', { type: 'number', step: 1000, min: 0 })}
+        {campo('maxCardsPerMember', 'Tope de cartones por socio (vacío = sin tope)', { type: 'number', min: 1 })}
+        <label className="bga__campo">
+          <span className="bga__lbl">Si cantan dos a la vez</span>
+          <select value={form.tieMode} onChange={e => set('tieMode', e.target.value)}>
+            <option value="split">Se divide el premio</option>
+            <option value="full_each">Cada uno cobra entero</option>
+          </select>
+        </label>
+      </div>
+      <div className="bga__fila">
+        <button className="ca__btn ca__btn--ok" onClick={guardar} disabled={guardando}>{guardando ? 'Guardando…' : 'Guardar'}</button>
+        <button className="ca__btn" onClick={() => setForm(null)}>Cancelar</button>
+      </div>
+    </div>
+  )
+}
+
+function DetalleEdicion({ token, toast, id, onEditar, onCambio }) {
+  const [d, setD] = useState(null)
+  async function cargar() {
+    try { setD(await adminBingoEdicion(token, id)) } catch (err) { toast.show(err.message, 'err') }
+  }
+  useEffect(() => { cargar() }, [id])
+
+  async function cancelar() {
+    if (!window.confirm('¿Cancelar esta edición? Los cartones quedan guardados pero no se canta.')) return
+    try { await adminBingoEditarEdicion(token, id, { status: 'cancelled' }); toast.show('Edición cancelada'); onCambio() }
+    catch (err) { toast.show(err.message, 'err') }
+  }
+
+  if (!d) return <p className="ca__cargando">Cargando…</p>
+  const e = d.edicion, t = d.totales
+  return (
+    <div className="bga__det">
+      <div className="ca__kpis">
+        <div className="ca__kpi"><div className="ca__kpi-valor">{t.cartones}</div><div className="ca__kpi-label">Cartones</div></div>
+        <div className="ca__kpi"><div className="ca__kpi-valor">{t.socios}</div><div className="ca__kpi-label">Socios</div></div>
+        <div className="ca__kpi"><div className="ca__kpi-valor">{t.hoy}</div><div className="ca__kpi-label">Hoy</div></div>
+        <div className="ca__kpi"><div className="ca__kpi-valor">{pesos(e.prize_line)} / {pesos(e.prize_bingo)}</div><div className="ca__kpi-label">Línea / Bingo</div></div>
+      </div>
+      <ul className="bga__datos">
+        <li>Recibe cartones desde {fechaTxt(e.opens_at)} hasta {fechaTxt(e.cutoff_at)}</li>
+        <li>Cantada: {fechaTxt(e.draw_at)} · {e.ball_seconds} s por bolilla</li>
+        <li>Empates: {e.tie_mode === 'split' ? 'se divide el premio' : 'cada uno cobra entero'} · Tope: {e.max_cards_per_member || 'sin tope'}</li>
+        <li>Extra por estar en la sala: línea {pesos(e.bonus_presence_line)} · bingo {pesos(e.bonus_presence_bingo)}</li>
+        {(t.prueba > 0 || t.anulados > 0) && <li>Cartones de prueba: {t.prueba} · anulados: {t.anulados} (no participan)</li>}
+      </ul>
+      {d.top.length > 0 && (
+        <>
+          <div className="bga__lbl" style={{ marginTop: 12 }}>Socios con más cartones</div>
+          <ol className="bga__top">{d.top.map(r => <li key={r.dni}><span>{r.name}</span><b>{r.cartones}</b></li>)}</ol>
+        </>
+      )}
+      {e.status === 'open' && (
+        <div className="bga__fila" style={{ marginTop: 14 }}>
+          <button className="ca__btn" onClick={() => onEditar(e)}>Editar</button>
+          <button className="ca__btn" onClick={cancelar}>Cancelar edición</button>
+        </div>
+      )}
+    </div>
+  )
+}

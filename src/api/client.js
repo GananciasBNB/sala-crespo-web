@@ -828,3 +828,17 @@ export const encuestaEstado = (token) =>
   api('/api/club/encuesta', { headers: { ...authHeaders(token), ...kioskHeaders() } })
 export const encuestaResponder = (token, { id, valores, texto }) =>
   api('/api/club/encuesta', { method: 'POST', headers: { ...authHeaders(token), ...kioskHeaders() }, body: kioskBody({ id, valores, texto }) })
+
+// ─── Bingo Jackpoints (admin) ─────────────────────────────────────────────────
+export const adminBingoConfig = (token) =>
+  api('/api/admin/bingo/config', { headers: authHeaders(token) })
+export const adminBingoSetConfig = (token, body) =>
+  api('/api/admin/bingo/config', { method: 'PUT', headers: authHeaders(token), body: JSON.stringify(body) })
+export const adminBingoEdiciones = (token) =>
+  api('/api/admin/bingo/ediciones', { headers: authHeaders(token) })
+export const adminBingoEdicion = (token, id) =>
+  api(`/api/admin/bingo/edicion/${id}`, { headers: authHeaders(token) })
+export const adminBingoCrearEdicion = (token, body) =>
+  api('/api/admin/bingo/ediciones', { method: 'POST', headers: authHeaders(token), body: JSON.stringify(body) })
+export const adminBingoEditarEdicion = (token, id, body) =>
+  api(`/api/admin/bingo/edicion/${id}`, { method: 'PATCH', headers: authHeaders(token), body: JSON.stringify(body) })

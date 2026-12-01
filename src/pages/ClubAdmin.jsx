@@ -9,6 +9,7 @@ import {
 import { DetalleHoja, FeedHoy, SociosLista, Tabla } from '../components/club/club-detail'
 import WhatsAppAdmin from '../components/club/whatsapp'
 import ReporteJackpoints from '../components/club/reporte-jackpoints'
+import BingoAdmin from '../components/club/bingo-admin'
 import './ClubAdmin.css'
 
 const TOKEN_KEY = 'sc_admin_token'
@@ -19,6 +20,7 @@ const SECCIONES = [
   { id: 'fortuna',  icon: '🎰', label: 'Fortuna',  sub: 'Premios y reglas' },
   { id: 'canjes',   icon: '🛍',  label: 'Canjes',   sub: 'Catálogo y promos' },
   { id: 'sorteo',   icon: '🎟',  label: 'Sorteo',   sub: 'El sorteo del mes' },
+  { id: 'bingo',    icon: '🎱', label: 'Bingo',    sub: 'Cartones y cantada mensual' },
   { id: 'whatsapp', icon: '💬', label: 'WhatsApp', sub: 'El bot de atención' },
   { id: 'socios',   icon: '👤', label: 'Socios',   sub: 'Lista, filtros e historial' },
   { id: 'barra',    icon: '💁', label: 'Barra',    sub: 'Entregar canjes' },
@@ -79,6 +81,7 @@ export default function ClubAdmin() {
         {seccion === 'fortuna' && <FortunaAdmin token={token} toast={toast} />}
         {seccion === 'canjes'  && <ClubCatalog token={token} toast={toast} />}
         {seccion === 'sorteo'  && <Sorteo token={token} toast={toast} />}
+        {seccion === 'bingo'   && <BingoAdmin token={token} toast={toast} />}
         {seccion === 'whatsapp' && <WhatsAppAdmin token={token} toast={toast} />}
         {seccion === 'socios'  && <SociosLista token={token} toast={toast} />}
         {seccion === 'barra'   && <ClubDeliver token={token} toast={toast} />}
