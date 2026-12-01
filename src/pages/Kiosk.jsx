@@ -7,6 +7,7 @@ import KioskEncuesta from './kiosk-encuesta'
 import { sugerencias } from './kiosk-suggest'
 import { ArtFortuna, ArtTorneo, ArtCanjes, ArtCarta, ArtVisita, ArtSorteo, IconTicket, IconCopa } from './kiosk-art'
 import CofresPopup, { FranjaCofres } from './kiosk-cofres'
+import { FranjaBingo, MisCartones, LineaBingoIdle } from './kiosk-bingo'
 import KioskSuperclasico, { debeVerSuperclasico } from './kiosk-superclasico'
 
 // Demo mode (/kiosk?demo=1): shareable test link. Same screens, but every call
@@ -30,7 +31,7 @@ const COFRE_PREVIEW = VER_COFRE === 'ganaste'
 const VER_ENCUESTA = DEMO && new URLSearchParams(window.location.search).get('encuesta') === 'ver'
 // /kiosk?demo=1&socio=ver logs the test member in and lands on their home screen (add &cofre=ganaste for the chest strip)
 const VER_SOCIO = DEMO && new URLSearchParams(window.location.search).get('socio') === 'ver'
-const { kioskLookupDni, kioskLogin, kioskSignup, kioskAcceptTerms, clubCreatePin, loyaltyCheckin, getActiveTournament, kioskInscribeTournament, promoUpdateContact, kioskSetBirthday, getLoyaltyMe, getLoyaltyCatalog, redeemLoyaltyReward, getSpinStatus, loyaltyRaffleStatus, loyaltyRaffleTicket, loyaltyRafflePack, pescaEstado, pescaEmpezar, pescaTerminar, pescaRanking, pescaLider, diaMadreEstado, diaMadrePuntos, diaMadreCupon, encuestaEstado, encuestaResponder } = DEMO ? demoApi : realApi
+const { kioskLookupDni, kioskLogin, kioskSignup, kioskAcceptTerms, clubCreatePin, loyaltyCheckin, getActiveTournament, kioskInscribeTournament, promoUpdateContact, kioskSetBirthday, getLoyaltyMe, getLoyaltyCatalog, redeemLoyaltyReward, getSpinStatus, loyaltyRaffleStatus, loyaltyRaffleTicket, loyaltyRafflePack, pescaEstado, pescaEmpezar, pescaTerminar, pescaRanking, pescaLider, diaMadreEstado, diaMadrePuntos, diaMadreCupon, encuestaEstado, encuestaResponder, bingoMisCartones } = DEMO ? demoApi : realApi
 const { API_BASE } = realApi
 const kioskKey = DEMO ? () => 'demo' : realApi.kioskKey
 
@@ -429,6 +430,9 @@ export default function Kiosk() {
   const [madre, setMadre] = useState(null)
   const [cofreInfo, setCofreInfo] = useState(null)   // member's chests for the home-screen strip
   const [cofre, setCofre] = useState(!VER_SOCIO && COFRE_PREVIEW && { ...COFRE_PREVIEW, abriendo: null, sumados: 0, error: '' })     // Días de cofres: earned today or waiting to be opened
+  const [bingoInfo, setBingoInfo] = useState(null)   // Bingo Jackpoints: this member's cards for the next draw
+  const [showBingo, setShowBingo] = useState(false)
+  const [bingoIdle, setBingoIdle] = useState(null)   // attract-screen line (only when the bingo is on)
   const [regalo, setRegalo] = useState(null)   // promo ticket waiting for this member (Monday to Thursday)
   const [superclasico, setSuperclasico] = useState(VER_SUPER)
   // preview: a first tap opens it, so the browser lets the music and the greeting play like at the cabinet
@@ -486,7 +490,7 @@ export default function Kiosk() {
     setShowPremios(false); setPremios([]); setPremioNuevo(false); premiosPrev.current = null
     setShowMovs(false); setShowCanjes(false); setMovs([]); setCanjeados({}); setBusyReward(null); setGiroJugado(false); setPescaTerminada(false); setCuponEstado(''); setLookup(null)
     setShowDatos(false); setDatosForm({ tel: '', email: '' }); setDatosOk(false); setDatosBusy(false)
-    setSuperclasico(false); setMadre(null); setRegalo(null); setCofre(null); setCofreInfo(null); setShowEncuesta(false); setEncuesta(null); setEncTexto(''); setEncCampo(null); setShowCumple(false); setCumpleDigits(''); setCumpleBusy(false); setCumpleErr(''); setCumpleListo(false); setCumpleGracias(false)
+    setSuperclasico(false); setMadre(null); setRegalo(null); setCofre(null); setCofreInfo(null); setBingoInfo(null); setShowBingo(false); setShowEncuesta(false); setEncuesta(null); setEncTexto(''); setEncCampo(null); setShowCumple(false); setCumpleDigits(''); setCumpleBusy(false); setCumpleErr(''); setCumpleListo(false); setCumpleGracias(false)
   }, [])
 
   // Vinculación de la máquina: una sola vez, abrir /kiosk?key=LLAVE en el
@@ -545,7 +549,7 @@ export default function Kiosk() {
     if (screen !== 'idle' && screen !== 'done') idleTimer.current = setTimeout(reset, IDLE_MS)
     return () => idleTimer.current && clearTimeout(idleTimer.current)
   }, [screen, dni, pin, reg, reset])
-  useEffect(() => { lastActRef.current = Date.now() }, [screen, showCarta, showMovs, showCanjes, showGiro, showPesca, ranking, showEncuesta, showPremios])
+  useEffect(() => { lastActRef.current = Date.now() }, [screen, showCarta, showMovs, showCanjes, showGiro, showPesca, ranking, showEncuesta, showPremios, showBingo])
   // a prize won on the event terminal: as soon as the game closes, show it (there is no paper)
   useEffect(() => {
     if (evento && premioNuevo && !showGiro && !showPesca) { setShowPremios(true); setPremioNuevo(false) }
@@ -656,7 +660,7 @@ export default function Kiosk() {
   useEffect(() => {
     if (screen !== 'idle' || (!vinculada && !DEMO)) return
     let vivo = true
-    const cargar = () => pescaLider().then(r => { if (vivo) { setLiderPesca(r?.lider || null); setSorteoIdle(r?.sorteo || null) } }).catch(e => console.warn('pesca lider:', e.message))
+    const cargar = () => pescaLider().then(r => { if (vivo) { setLiderPesca(r?.lider || null); setSorteoIdle(r?.sorteo || null); setBingoIdle(r?.bingo || null) } }).catch(e => console.warn('pesca lider:', e.message))
     cargar(); const iv = setInterval(cargar, 60000)
     return () => { vivo = false; clearInterval(iv) }
   }, [screen]) // eslint-disable-line react-hooks/exhaustive-deps
@@ -720,6 +724,7 @@ export default function Kiosk() {
     abrirDiaMadre(p.token)
     abrirRegalo(p.token)
     abrirCofres(p.token)
+    abrirBingo(p.token)
     if (debeVerSuperclasico(p.dni || dni)) setSuperclasico(true)
   }
   async function abrirRegalo(token) {
@@ -737,6 +742,12 @@ export default function Kiosk() {
       if (!r?.ok) throw new Error(r?.error === 'fuera_de_dia' ? 'El ticket se retira de lunes a jueves.' : 'Este ticket ya fue retirado.')
       setRegalo(g => ({ ...g, enviando: false, listo: true, codigo: r.codigo }))
     } catch (err) { setRegalo(g => g && ({ ...g, enviando: false, error: err.message || 'No se pudo entregar. Avisá en caja.' })) }
+  }
+  async function abrirBingo(token) {
+    try {
+      const r = await bingoMisCartones(token)
+      setBingoInfo(r?.activo && r.edicion ? r : null)
+    } catch (err) { console.warn('bingo:', err) }
   }
   async function abrirCofres(token) {
     try {
@@ -1015,6 +1026,7 @@ export default function Kiosk() {
         const c = await loyaltyCheckin(jugador.token).catch(() => null)
         setPlayer(jugador); setCheckin(c); setBalance(c?.balance ?? 0); setScreen('done')
         abrirCofres(jugador.token)
+        abrirBingo(jugador.token)
       } catch (e) { console.error('vista previa encuesta:', e) }
     })()
   }, []) // eslint-disable-line react-hooks/exhaustive-deps
@@ -1107,6 +1119,7 @@ export default function Kiosk() {
       abrirDiaMadre(r.player.token)
       abrirRegalo(r.player.token)
       abrirCofres(r.player.token)
+      abrirBingo(r.player.token)
       if (debeVerSuperclasico(dni)) setSuperclasico(true)
     } catch (e) { setErr(e.message) } finally { setBusy(false) }
   }
@@ -1194,6 +1207,7 @@ export default function Kiosk() {
           {(vinculada || DEMO) && fmtSorteo(sorteoIdle?.fecha) && (
             <div className="kiosk__idle-sorteo">🎟️ {fmtSorteo(sorteoIdle.fecha).dia.toUpperCase()} · {fmtSorteo(sorteoIdle.fecha).hora.toUpperCase()} · <b>SORTEO DE ${Number(sorteoIdle.monto || 0).toLocaleString('es-AR')}</b> · {evento ? 'Sacá tu cupón en la sala' : 'Entrá y sacá tu cupón'}</div>
           )}
+          {(vinculada || DEMO) && <LineaBingoIdle bingo={bingoIdle} />}
           {(vinculada || DEMO) && (
             <div className="kiosk__lider-pesca">{liderPesca
               ? <>LÍDER DE LA GRAN PESCA HOY <b>{liderPesca.nombre} · {liderPesca.puntaje.toLocaleString('es-AR')}</b></>
@@ -1429,6 +1443,8 @@ export default function Kiosk() {
 
           {err && <div className="kiosk__err">{err}</div>}
 
+          <FranjaBingo info={bingoInfo} nuevo={checkin?.bingo?.nuevo} onVer={() => { voz('ui-tap', 0.7); setShowBingo(true) }} />
+
           <FranjaCofres info={cofreInfo} onAbrir={() => setCofre({ ...cofreInfo, modo: 'abrir', pendientes: cofreInfo.cofres.filter(x => !x.abierto).length, abriendo: null, sumados: 0, error: '' })} />
 
           <div className="kiosk__hub kiosk__hub--a" onClick={tocarTarjeta}>
@@ -1553,6 +1569,10 @@ export default function Kiosk() {
         <div className="kiosk__carta kiosk__madre-fondo">
           <button className="kiosk__cta kiosk__madre-aceptar" onClick={abrirVistaPreviaMadre}>▶ VER EL MENSAJE DEL DÍA DE LA MADRE</button>
         </div>
+      )}
+
+      {showBingo && bingoInfo && (
+        <MisCartones info={bingoInfo} nuevo={checkin?.bingo?.nuevo} onCerrar={() => setShowBingo(false)} />
       )}
 
       {cofre && !regalo && !madre && (

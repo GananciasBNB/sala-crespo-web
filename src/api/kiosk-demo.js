@@ -5,6 +5,7 @@
 // so the tester sees the real prizes and the real tournament.
 import { getLoyaltyCatalog as realCatalog, getActiveTournament as realTournament } from './client'
 import { PREGUNTAS, PUNTOS_POR_RESPUESTA } from './encuesta-preguntas'
+import { generarCartonDemo } from '../lib/bingo'
 
 const STORE_KEY = 'kiosk_demo_v1'
 const SPINS_PER_WINDOW = 3
@@ -106,8 +107,37 @@ export async function loyaltyCheckin(token) {
   p.lastCheckin = today()
   addTx(p, 'earn_checkin', 50, 'Check-in en sala')
   const birthday = demoBirthday(p)
+  const bingo = demoBingoCheckin(p)
   save(db)
-  return { granted: true, alreadyToday: false, balance: p.balance, birthday }
+  return { granted: true, alreadyToday: false, balance: p.balance, birthday, bingo }
+}
+
+// Bingo preview (/kiosk?demo=1&bingo=1): the first visit seeds 3 earlier cards, then one card per demo day
+const DEMO_BINGO = (() => { try { return new URLSearchParams(window.location.search).get('bingo') === '1' } catch { return false } })()
+function demoEdicion() {
+  const hoy = new Date(); const draw = new Date(Date.UTC(hoy.getFullYear(), hoy.getMonth(), hoy.getDate() + 10, 0, 0))   // 21:00 Argentina, 9 days ahead
+  return { id: 0, titulo: 'Bingo Jackpoints · Enero', nombre: 'Bingo Jackpoints', drawAt: draw.toISOString(),
+    cutoffAt: new Date(draw.getTime() - 30 * 60000).toISOString(), recibe: true,
+    premioLinea: 50000, premioBingo: 200000, extraLinea: 10000, extraBingo: 50000 }
+}
+function demoBingoCheckin(p) {
+  if (!DEMO_BINGO) return null
+  if (!p.bingo) {
+    p.bingo = [12, 7, 3].map((haceDias, i) => {
+      const d = new Date(); d.setDate(d.getDate() - haceDias)
+      return { numero: 41 + i * 37, grid: generarCartonDemo(), dia: d.toISOString().slice(0, 10) }
+    })
+  }
+  const nuevo = { numero: 214, grid: generarCartonDemo(), dia: today() }
+  p.bingo.push(nuevo)
+  const e = demoEdicion()
+  return { titulo: e.titulo, drawAt: e.drawAt, total: p.bingo.length, nuevo: { numero: nuevo.numero, grid: nuevo.grid } }
+}
+export async function bingoMisCartones(token) {
+  await wait(200)
+  if (!DEMO_BINGO) return { activo: false }
+  const p = getPlayer(load(), token)
+  return { activo: true, prueba: false, edicion: demoEdicion(), cartones: p.bingo || [] }
 }
 
 export async function kioskSetBirthday(token, { day, month, year }) {
@@ -281,7 +311,12 @@ export async function pescaRanking(token) {
   return { ...pescaVista(getPlayer(load(), token), 10), premios: [500, 300, 200],
     anteriores: { fecha: ayer, ganadores: [{ posicion: 1, nombre: 'Roberto A.', puntaje: 2810, puntos: 500 }, { posicion: 2, nombre: 'Laura B.', puntaje: 2455, puntos: 300 }, { posicion: 3, nombre: 'Jorge D.', puntaje: 2120, puntos: 200 }] } }
 }
-export async function pescaLider() { await wait(100); return { lider: { nombre: 'María G.', puntaje: 2340 }, sorteo: { fecha: demoSorteo(), monto: 150000 } } }
+export async function pescaLider() {
+  await wait(100)
+  const e = DEMO_BINGO ? demoEdicion() : null
+  return { lider: { nombre: 'María G.', puntaje: 2340 }, sorteo: { fecha: demoSorteo(), monto: 150000 },
+    bingo: e ? { titulo: e.titulo, drawAt: e.drawAt, premioBingo: e.premioBingo } : null }
+}
 // demo draw: next Thursday at 23:00 Argentina (the real date comes from the server)
 function demoSorteo() {
   const ar = new Date(Date.now() - 3 * 3600e3), d = new Date(Date.UTC(ar.getUTCFullYear(), ar.getUTCMonth(), ar.getUTCDate()))

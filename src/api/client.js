@@ -553,6 +553,9 @@ export const cofresEstado = (token) =>
   api('/api/promo/cofres', { headers: { ...authHeaders(token), ...kioskHeaders() } })
 export const cofresAbrir = (token) =>
   api('/api/promo/cofres/abrir', { method: 'POST', headers: { ...authHeaders(token), ...kioskHeaders() } })
+// Bingo Jackpoints: the member's cards for the current edition
+export const bingoMisCartones = (token) =>
+  api('/api/bingo/mis-cartones', { headers: { ...authHeaders(token), ...kioskHeaders() } })
 export const diaMadreEstado = (token) =>
   api('/api/promo/dia-madre', { headers: { ...authHeaders(token), ...kioskHeaders() } })
 export const diaMadrePuntos = (token) =>
