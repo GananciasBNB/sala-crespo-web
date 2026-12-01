@@ -51,12 +51,31 @@
 /* ball: colour by tens */
 .btv-bola { width: 240px; height: 240px; border-radius: 50%; display: flex; align-items: center; justify-content: center;
   background: radial-gradient(circle at 34% 28%, #fff 0 18%, hsl(var(--h) 85% 62%) 52%, hsl(var(--h) 80% 32%) 100%);
-  box-shadow: 0 30px 60px rgba(0,0,0,.6), inset -18px -22px 40px rgba(0,0,0,.25); animation: btv-sale .55s 1s cubic-bezier(.3,1.4,.5,1) both; }
+  box-shadow: 0 30px 60px rgba(0,0,0,.6), inset -18px -22px 40px rgba(0,0,0,.25); animation: btv-sale .75s 1s linear both; }
 .btv-bola b { width: 62%; height: 62%; border-radius: 50%; background: #fff; display: flex; align-items: center; justify-content: center;
   font-family: 'Oswald', var(--font-body); font-size: 106px; line-height: 1; color: #0b1526; box-shadow: inset 0 4px 12px rgba(0,0,0,.2); }
 .btv-bola--chica { width: 76px; height: 76px; animation: none; box-shadow: 0 8px 16px rgba(0,0,0,.5); }
 .btv-bola--chica b { font-size: 30px; }
-@keyframes btv-sale { from { transform: translateY(-170px) scale(.14); opacity: 0; } 40% { opacity: 1; } to { transform: none; opacity: 1; } }
+/* drop from the tube -> squash on landing -> overshoot -> settle (slow in / slow out, squash & stretch) */
+@keyframes btv-sale {
+  0% { transform: translateY(-190px) scale(.16, .22); opacity: 0; animation-timing-function: cubic-bezier(.5,0,1,1); }
+  15% { opacity: 1; }
+  45% { transform: translateY(0) scale(1.16, .8); animation-timing-function: cubic-bezier(0,0,.4,1); }
+  65% { transform: translateY(-14px) scale(.94, 1.07); animation-timing-function: cubic-bezier(.5,0,.5,1); }
+  82% { transform: translateY(0) scale(1.04, .96); }
+  100% { transform: none; opacity: 1; }
+}
+.btv-bola-escena { position: relative; width: 240px; height: 240px; display: flex; align-items: center; justify-content: center; }
+.btv-rayos { position: absolute; inset: -90px; border-radius: 50%; pointer-events: none;
+  background: repeating-conic-gradient(from 0deg, rgba(255,215,90,.22) 0 8deg, transparent 8deg 22deg);
+  -webkit-mask-image: radial-gradient(circle, #000 30%, transparent 70%); mask-image: radial-gradient(circle, #000 30%, transparent 70%);
+  animation: btv-rayos-entra .5s 1.3s ease-out both, btv-rayos-gira 14s 1.3s linear infinite; }
+@keyframes btv-rayos-entra { from { opacity: 0; transform: scale(.4); } to { opacity: 1; transform: none; } }
+@keyframes btv-rayos-gira { to { rotate: 360deg; } }
+.btv-chispa { position: absolute; left: 50%; top: 50%; width: 10px; height: 10px; margin: -5px; border-radius: 50%; pointer-events: none; opacity: 0;
+  background: radial-gradient(circle, #fff, #ffd75a 60%, transparent 70%); box-shadow: 0 0 12px rgba(255,215,90,.9);
+  animation: btv-chispa .7s 1.32s cubic-bezier(.1,.7,.3,1) both; }
+@keyframes btv-chispa { 0% { opacity: 1; transform: rotate(var(--a)) translateX(60px) scale(1.2); } 100% { opacity: 0; transform: rotate(var(--a)) translateX(var(--d)) scale(.3); } }
 
 /* board 1-90 */
 .btv-der { display: flex; flex-direction: column; justify-content: center; gap: 28px; }
@@ -64,7 +83,8 @@
 .btv-tablero span { height: 72px; border-radius: 12px; display: flex; align-items: center; justify-content: center; font-family: 'Oswald', var(--font-body);
   font-size: 36px; color: rgba(243,234,214,.28); background: rgba(19,35,61,.7); border: 1px solid rgba(156,196,255,.12); }
 .btv-tablero span.on { color: #0b1526; background: linear-gradient(180deg, #fff1b8, #ffd75a); border-color: #ffd75a; font-weight: 700; }
-.btv-tablero span.ultima { box-shadow: 0 0 0 4px #fff, 0 0 30px rgba(255,215,90,.9); animation: btv-late 1.2s ease-in-out infinite; }
+.btv-tablero span.ultima { box-shadow: 0 0 0 4px #fff, 0 0 30px rgba(255,215,90,.9); animation: btv-enciende .45s 1.35s cubic-bezier(.3,1.6,.5,1) both, btv-late 1.2s 1.8s ease-in-out infinite; }
+@keyframes btv-enciende { from { color: rgba(243,234,214,.28); background: rgba(19,35,61,.7); box-shadow: none; transform: scale(1.5); } to { transform: none; } }
 @keyframes btv-late { 50% { transform: scale(1.08); } }
 .btv-contadores { display: flex; gap: 20px; }
 .btv-contadores > div { flex: 1; border-radius: 16px; padding: 14px 10px; text-align: center; background: rgba(19,35,61,.8); border: 1px solid rgba(240,210,117,.3);

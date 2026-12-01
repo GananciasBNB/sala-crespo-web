@@ -34,7 +34,16 @@ function useEscala() {
 }
 
 function Bolilla({ n, chica = false }) {
-  return <div className={`btv-bola${chica ? ' btv-bola--chica' : ''}`} style={{ '--h': `${((n - 1) / 10 | 0) * 40}` }}><b>{n}</b></div>
+  const bola = <div className={`btv-bola${chica ? ' btv-bola--chica' : ''}`} style={{ '--h': `${((n - 1) / 10 | 0) * 40}` }}><b>{n}</b></div>
+  if (chica) return bola
+  // the drawn ball: lands from the tube (squash), a halo of light turns behind it and sparks burst out
+  return (
+    <div className="btv-bola-escena">
+      <div className="btv-rayos" />
+      {Array.from({ length: 12 }, (_, i) => <i key={i} className="btv-chispa" style={{ '--a': `${i * 30 + (i % 2) * 12}deg`, '--d': `${110 + (i % 3) * 40}px` }} />)}
+      {bola}
+    </div>
+  )
 }
 
 function Tablero({ bolillas }) {
