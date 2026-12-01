@@ -113,3 +113,12 @@
 .btv-final li em { grid-row: 1 / span 2; grid-column: 2; align-self: center; font-style: normal; font-family: 'Oswald', var(--font-body); font-size: 44px; color: #ffd75a; }
 .btv-final-hash { font-size: 18px; color: #8d9ab3; max-width: 1500px; margin: 0; }
 .btv-final-hash code { font-size: 16px; color: #b9c6dc; word-break: break-all; }
+
+/* voice selector (start screen) */
+.btv-voces { display: flex; align-items: center; gap: 14px; font-size: 24px; color: #cfd8e8; }
+.btv-voces > span { letter-spacing: 3px; text-transform: uppercase; margin-right: 6px; }
+.btv-voz { cursor: pointer; border-radius: 999px; padding: 10px 28px; font-size: 24px; font-family: 'Oswald', var(--font-body); letter-spacing: 2px;
+  background: rgba(19,35,61,.9); color: #f3ead6; border: 2px solid rgba(240,210,117,.35); }
+.btv-voz.on { border-color: #ffd75a; color: #ffd75a; box-shadow: 0 0 20px rgba(255,215,90,.35); }
+.btv-voz:disabled { opacity: .35; cursor: default; }
+.btv-carga { font-family: 'Oswald', var(--font-body); font-size: 34px; letter-spacing: 3px; color: #9cc4ff; padding: 22px 0; }

@@ -1,4 +1,5 @@
-// /cantada-tv — the bingo draw on the hall TV (step 6 of bingo-plan-arquitectura.md; voice in step 7).
+// /cantada-tv — the bingo draw on the hall TV (steps 6-7 of bingo-plan-arquitectura.md).
+// The caller's voice (Julieta / Tomi / Uriel) is chosen on the start screen and loaded on the start tap.
 // - ?draw=ID: conducts a real draw or a rehearsal with the admin session of this PC (/club-admin).
 // - ?demo=KEY: the whole draw runs in the browser with sample cards (nothing real, nothing saved);
 //   optional &cartones=600&seg=12.
@@ -9,6 +10,7 @@ import { motorDemo, motorReal } from '../lib/bingo-motor'
 import { BINGO_DEMO_KEY, pesos, numeroCarton, filas } from '../lib/bingo'
 import { CartonBingo } from '../components/bingo/carton-bingo'
 import Bolillero from '../components/bingo/bolillero'
+import { crearLocutor, VOCES_CANTADA, vozDisponible, clipBolilla, clipsCarton } from '../lib/bingo-audio'
 import './BingoTV.css'
 
 const PARAMS = new URLSearchParams(window.location.search)
@@ -46,7 +48,7 @@ function Tablero({ bolillas }) {
 }
 
 // Prize sequence: "Se ha cantado línea" -> the winning cards are checked number by number -> "Línea correcta"
-function SecuenciaPremio({ premio, ganadores, bolillas, onSeguir }) {
+function SecuenciaPremio({ premio, ganadores, bolillas, onSeguir, locutor }) {
   const [fase, setFase] = useState('canto')   // canto | verifica | ok
   const [tics, setTics] = useState(0)
   const esLinea = premio === 'linea'
@@ -56,12 +58,14 @@ function SecuenciaPremio({ premio, ganadores, bolillas, onSeguir }) {
   useEffect(() => {
     let vivo = true
     ;(async () => {
-      await dormir(2800); if (!vivo) return
+      await Promise.all([dormir(2800), locutor?.decir(esLinea ? 'linea' : 'bingo')]); if (!vivo) return
       setFase('verifica')
+      locutor?.decir('verificamos')
       for (let i = 1; i <= total; i++) { await dormir(esLinea ? 600 : 300); if (!vivo) return; setTics(i) }
       await dormir(700); if (!vivo) return
       setFase('ok')
-      await dormir(esLinea ? 9000 : 12000); if (!vivo) return
+      const quien = ganadores.length === 1 ? clipsCarton(ganadores[0].serie, ganadores[0].numero) : [ganadores.length === 2 ? 'empate-2' : 'empate-varios']
+      await Promise.all([dormir(esLinea ? 9000 : 12000), locutor?.decir([esLinea ? 'linea-correcta' : 'bingo-correcto', ...quien, ...(esLinea ? [] : ['felicitaciones'])])]); if (!vivo) return
       onSeguir()
     })()
     return () => { vivo = false }
@@ -131,6 +135,19 @@ export default function BingoTV() {
   const [segundos, setSegundos] = useState(null)
   const [revela, setRevela] = useState(REVELA_MS)   // spin time the engine asked for on the last ball
   const ocupado = useRef(false)
+  const [voz, setVoz] = useState(() => { try { return localStorage.getItem('bingo_voz') || 'julieta' } catch { return 'julieta' } })
+  const [hayVoz, setHayVoz] = useState({})   // voice id -> pack available
+  const [cargaVoz, setCargaVoz] = useState(null)   // 0..1 while the voice downloads
+  const locutor = useRef(null)
+  const dicho = useRef({ cerca: false, fin: false })
+
+  useEffect(() => {
+    VOCES_CANTADA.forEach(v => vozDisponible(v.id).then(ok => setHayVoz(h => ({ ...h, [v.id]: ok }))))
+  }, [])
+  function elegirVoz(id) {
+    setVoz(id)
+    try { localStorage.setItem('bingo_voz', id) } catch (err) { console.warn('voz:', err) }
+  }
 
   useEffect(() => {
     if (!motor) return
@@ -152,6 +169,12 @@ export default function BingoTV() {
         if (!r.repetido) { setRevela(r.revealInMs || REVELA_MS); await dormir(r.revealInMs || REVELA_MS) }
         else await dormir(800)
         setSt(r); setError('')
+        if (!r.repetido && r.draw.bolillas.length) {
+          const n = r.draw.bolillas[r.draw.bolillas.length - 1]
+          const aviso = !dicho.current.cerca && r.draw.a1Bingo > 0 && r.draw.status === 'running'
+          if (aviso) dicho.current.cerca = true
+          locutor.current?.decir(aviso ? [clipBolilla(n), 'ultimas-bolillas'] : clipBolilla(n))
+        }
       } catch (err) {
         console.error('cantada avanzar:', err)
         setError('Se cortó la conexión: reintentando…')
@@ -168,7 +191,7 @@ export default function BingoTV() {
   useEffect(() => {
     const tecla = e => {
       if (!st || !corriendo) return
-      if (e.code === 'Space') { e.preventDefault(); accion(() => motor.pausa(!st.draw.pausado)) }
+      if (e.code === 'Space') { e.preventDefault(); locutor.current?.decir(st.draw.pausado ? 'reanudamos' : 'pausa'); accion(() => motor.pausa(!st.draw.pausado)) }
       if (e.key === '+') setSegundos(s => Math.min(30, (s || 12) + 1))
       if (e.key === '-') setSegundos(s => Math.max(6, (s || 12) - 1))
     }
@@ -178,9 +201,23 @@ export default function BingoTV() {
 
   async function arrancar() {
     try { await document.documentElement.requestFullscreen?.() } catch (err) { console.warn('pantalla completa:', err) }
-    if (st.draw.status === 'committed') await accion(() => motor.empezar())
+    // this tap unlocks audio in the browser; the whole voice pack loads now so every ball sounds on time
+    if (hayVoz[voz]) {
+      setCargaVoz(0)
+      const l = crearLocutor(voz)
+      try { await l.preparar(p => setCargaVoz(p)); locutor.current = l } catch (err) { console.error('voz:', err); setError('No se pudo cargar la voz: la cantada sigue sin audio.') }
+      setCargaVoz(null)
+    }
+    if (st.draw.status === 'committed') {
+      await locutor.current?.decir(['intro', 'cartones-cerrados', 'comenzamos'])
+      await accion(() => motor.empezar())
+    }
     setCorriendo(true)
   }
+  // the goodbye, once, when the draw ends on this screen
+  useEffect(() => {
+    if (corriendo && st?.draw.status === 'finished' && !dicho.current.fin) { dicho.current.fin = true; locutor.current?.decir('outro') }
+  }, [corriendo, st])
 
   if (!motor) {
     return (
@@ -209,7 +246,17 @@ export default function BingoTV() {
                 <span>Línea <b>{pesos(st.edicion.premioLinea)}</b></span>
                 <span>Bingo <b>{pesos(st.edicion.premioBingo)}</b></span>
               </div>
-              <button type="button" className="btv-boton" onClick={arrancar}>{d.status === 'committed' ? 'EMPEZAR LA CANTADA' : 'CONTINUAR LA CANTADA'}</button>
+              <div className="btv-voces">
+                <span>Voz</span>
+                {VOCES_CANTADA.map(v => (
+                  <button key={v.id} type="button" className={`btv-voz${voz === v.id ? ' on' : ''}`} disabled={!hayVoz[v.id]} onClick={() => elegirVoz(v.id)}>
+                    {v.nombre}{hayVoz[v.id] === false ? ' (pendiente)' : ''}
+                  </button>
+                ))}
+              </div>
+              {cargaVoz !== null
+                ? <div className="btv-carga">Cargando la voz… {Math.round(cargaVoz * 100)}%</div>
+                : <button type="button" className="btv-boton" onClick={arrancar}>{d.status === 'committed' ? 'EMPEZAR LA CANTADA' : 'CONTINUAR LA CANTADA'}</button>}
               <p className="btv-inicio-ayuda">Se pone en pantalla completa · Espacio: pausa · + / −: segundos por bolilla</p>
               {error && <p className="btv-error">{error}</p>}
             </div>
@@ -247,7 +294,8 @@ export default function BingoTV() {
             {error && <div className="btv-error btv-error--juego">{error}</div>}
             {premioActual && (
               <SecuenciaPremio key={premioActual} premio={premioActual} bolillas={d.bolillas}
-                ganadores={st.ganadores.filter(g => g.premio === premioActual)} onSeguir={() => accion(() => motor.reanudar())} />
+                ganadores={st.ganadores.filter(g => g.premio === premioActual)} locutor={locutor.current}
+                onSeguir={() => { if (premioActual === 'linea') locutor.current?.decir('continuamos-bingo'); accion(() => motor.reanudar()) }} />
             )}
             <div className="btv-hud">{segundos} s por bolilla · Espacio: pausa · + / −: ritmo</div>
           </div>
