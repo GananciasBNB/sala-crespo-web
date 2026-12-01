@@ -2,12 +2,12 @@
 // Read-only: the token in the link is the only key; it shows no DNI and no points.
 // Before the draw: countdown, prizes, visits toward the next card and every card (newest first).
 // The live draw (balls marking themselves, cards sorted by how close they are) arrives in step 8.
-// /mis-cartones/demo shows sample cards so the team can try it on a phone.
+// /mis-cartones/demo-KEY shows sample cards so the team can try it on a phone (not public yet).
 import { useEffect, useState } from 'react'
 import { useParams } from 'react-router-dom'
 import { bingoCelular } from '../api/client'
 import { CartonBingo } from '../components/bingo/carton-bingo'
-import { fechaCantada, pesos, generarCartonDemo } from '../lib/bingo'
+import { fechaCantada, pesos, generarCartonDemo, BINGO_DEMO_KEY } from '../lib/bingo'
 import './BingoMovil.css'
 
 const REFRESCO_MS = 60000
@@ -68,7 +68,7 @@ export default function BingoMovil() {
   useEffect(() => {
     let vivo = true
     const cargar = async () => {
-      if (token === 'demo') { if (vivo) setDatos(d => d || datosDemo()); return }
+      if (token === `demo-${BINGO_DEMO_KEY}`) { if (vivo) setDatos(d => d || datosDemo()); return }
       try {
         const r = await bingoCelular(token)
         if (vivo) { setDatos(r); setError('') }
@@ -84,7 +84,8 @@ export default function BingoMovil() {
     return () => { vivo = false; clearInterval(t); document.removeEventListener('visibilitychange', alVolver) }
   }, [token])
 
-  if (error === 'link') return <Mensaje titulo="Este link ya no funciona" texto="Pedí uno nuevo en la Máquina del Club de Sala Crespo: entrá con tu DNI, tocá Mis cartones y después Llevalos en tu celu." />
+  // neutral text: an invalid link must not reveal what the page is for (the bingo is not public yet)
+  if (error === 'link') return <Mensaje titulo="Link no disponible" texto="Este link no existe o ya no está activo." />
   if (!datos) return error ? <Mensaje titulo="Sin conexión" texto="No pudimos cargar tus cartones. Revisá tu internet y volvé a abrir el link." /> : <div className="bm bm--centro"><div className="bm-cargando">Cargando tus cartones…</div></div>
   if (!datos.activo || !datos.edicion) return <Mensaje titulo="Todavía no hay cantada abierta" texto="Cuando arranque la próxima edición, tus cartones van a aparecer acá. Guardá este link." />
 

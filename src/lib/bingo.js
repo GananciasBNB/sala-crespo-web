@@ -57,3 +57,6 @@ const MOTIVO_COMPRA = {
   sin_compra: 'Por ahora los cartones no se venden con puntos.',
 }
 export const mensajeCompra = error => MOTIVO_COMPRA[error] || 'No se pudo comprar el cartón. Avisá en caja.'
+
+// The bingo is not public yet: its demo doors need this key (kiosk ?demo=1&bingo=KEY, phone /mis-cartones/demo-KEY)
+export const BINGO_DEMO_KEY = 'x7k2'

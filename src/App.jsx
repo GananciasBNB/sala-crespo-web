@@ -172,7 +172,7 @@ export default function App() {
       } />
       <Route path="/mis-cartones/:token" element={
         <>
-          <PageHead title="Mis cartones · Jackpoints" description="" path="/mis-cartones" noindex />
+          <PageHead title="Jackpoints" description="" path="/mis-cartones" noindex />
           <ChunkErrorBoundary>
             <Suspense fallback={<RouteFallback />}>
               <BingoMovil />
