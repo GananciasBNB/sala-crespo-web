@@ -13,6 +13,7 @@
     { "source": "/club", "destination": "/index.html" },
     { "source": "/club-admin", "destination": "/index.html" },
     { "source": "/kiosk", "destination": "/kiosk.html" },
+    { "source": "/mis-cartones/:token", "destination": "/index.html" },
     { "source": "/carta", "destination": "/carta.html" },
     { "source": "/morphi", "destination": "/index.html" },
     { "source": "/historias", "destination": "/index.html" },

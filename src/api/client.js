@@ -556,6 +556,10 @@ export const cofresAbrir = (token) =>
 // Bingo Jackpoints: the member's cards for the current edition
 export const bingoMisCartones = (token) =>
   api('/api/bingo/mis-cartones', { headers: { ...authHeaders(token), ...kioskHeaders() } })
+export const bingoMiQr = (token, renovar = false) =>
+  api('/api/bingo/mi-qr', { method: 'POST', headers: { ...authHeaders(token), ...kioskHeaders() }, body: JSON.stringify({ renovar }) })
+// public phone page: the token in the link is the only key
+export const bingoCelular = (linkToken) => api(`/api/bingo/c/${encodeURIComponent(linkToken)}`)
 export const bingoComprar = (token) =>
   api('/api/bingo/comprar', { method: 'POST', headers: { ...authHeaders(token), ...kioskHeaders() } })
 export const diaMadreEstado = (token) =>

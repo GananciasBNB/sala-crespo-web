@@ -1,25 +1,5 @@
 /* Bingo Jackpoints on the kiosk: home strip, "Mis cartones" modal and the 3x9 card */
 
-/* ── Card ── */
-.bcarton { min-width: 0; border-radius: 14px; overflow: hidden; background: #fbf4e2; border: 2px solid #c9a84c;
-  box-shadow: 0 8px 22px rgba(0,0,0,.45); }
-.bcarton-cab { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 5px 12px;
-  background: linear-gradient(90deg, #13233d, #1d3557); color: #f3ead6; font-family: 'Oswald', var(--font-body);
-  font-size: 15px; letter-spacing: 1.5px; }
-.bcarton-cab b { color: #ffd75a; font-weight: 700; }
-.bcarton-cab small { font-size: 13px; letter-spacing: .5px; color: #cfc4ae; text-transform: capitalize; }
-.bcarton-badge { font-style: normal; font-size: 12px; font-weight: 700; letter-spacing: 1px; color: #1a1206; background: #ffd75a;
-  border-radius: 999px; padding: 1px 9px; }
-.bcarton-grid { display: grid; grid-template-columns: repeat(9, 1fr); gap: 3px; padding: 6px; }
-.bcarton-grid > span { min-width: 0; aspect-ratio: 1 / .92; display: flex; align-items: center; justify-content: center; border-radius: 6px; }
-.bcarton-n { background: #fff; color: #13233d; font-family: 'Oswald', var(--font-body); font-weight: 700; font-size: 22px;
-  box-shadow: inset 0 0 0 1px rgba(19,35,61,.18); }
-.bcarton-vacio { background: repeating-linear-gradient(135deg, #e3c877 0 4px, #d6b85e 4px 8px); opacity: .55; }
-.bcarton--nuevo { border-color: #ffd75a; box-shadow: 0 0 0 3px rgba(255,215,90,.45), 0 0 34px rgba(255,215,90,.55);
-  animation: bcarton-llega .7s cubic-bezier(.2,1.4,.4,1) both; }
-.bcarton--chico .bcarton-n { font-size: 15px; }
-@keyframes bcarton-llega { from { transform: translateY(-30px) scale(.85); opacity: 0; } to { transform: none; opacity: 1; } }
-
 /* ── Home strip ── */
 .franja-bingo { display: flex; align-items: center; gap: 18px; width: 100%; max-width: 1220px; box-sizing: border-box; margin: 0 auto 10px;
   padding: 8px 20px; border-radius: 20px; border: 2px solid #6fa8ff;
@@ -138,3 +118,23 @@
   .bcarton--grande .bcarton-grid > span { aspect-ratio: 1 / .75; }
   .bcarton--grande .bcarton-n { font-size: 32px; }
 }
+
+/* personal QR to follow the cards on the phone */
+.bingo-qr { display: flex; align-items: center; gap: 28px; width: 100%; max-width: 860px; text-align: left; }
+.bingo-qr-img { flex-shrink: 0; width: 300px; height: 300px; border-radius: 18px; background: #fff; display: flex; align-items: center; justify-content: center;
+  box-shadow: 0 0 0 4px #c9a84c, 0 0 40px rgba(240,210,117,.35); color: #13233d; font-family: 'Oswald', var(--font-body); }
+.bingo-qr-img img { width: 100%; height: 100%; border-radius: 18px; }
+.bingo-qr-txt { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 8px; color: #f3ead6; }
+.bingo-qr-txt > b { font-family: 'Oswald', var(--font-body); font-size: 26px; letter-spacing: 1px; color: #ffd75a; }
+.bingo-qr-txt ol { margin: 0; padding-left: 22px; font-size: 18px; line-height: 1.45; }
+.bingo-qr-txt ol b { color: #ffd75a; }
+.bingo-qr-txt small { font-size: 14px; color: #b9c6dc; }
+.bingo-qr-link { all: unset; cursor: pointer; font-size: 14px; color: #9cc4ff; text-decoration: underline; }
+.bingo-qr-renovar { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; font-size: 15px; }
+.bingo-qr-ok { color: #8be39a; margin: 0; font-size: 15px; }
+.bingo-celu-btn { width: auto !important; padding-left: 24px !important; padding-right: 24px !important; }
+@media (max-width: 700px) {
+  .bingo-qr { flex-direction: column; text-align: center; }
+  .bingo-qr-img { width: 220px; height: 220px; }
+}
+@media (max-height: 820px) and (min-width: 701px) { .bingo-qr-img { width: 240px; height: 240px; } }

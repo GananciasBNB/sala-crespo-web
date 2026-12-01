@@ -379,3 +379,9 @@ export async function encuestaResponder(token, { id, valores, texto }) {
   save(db)
   return { ok: true, puntos: PUNTOS_POR_RESPUESTA, balance: p.balance, ...encuestaVista(p) }
 }
+
+// Demo QR: a fixed image of the demo phone link (/mis-cartones/demo shows sample cards, nothing real)
+export async function bingoMiQr() {
+  await wait(300)
+  return { url: 'https://www.saladejuegoscrespo.ar/mis-cartones/demo', qr: '/bingo/qr-demo.png' }
+}

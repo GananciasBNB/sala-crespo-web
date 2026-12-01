@@ -1,0 +1,143 @@
+// /mis-cartones/:token — the member's bingo cards on their phone (opened from the kiosk QR).
+// Read-only: the token in the link is the only key; it shows no DNI and no points.
+// Before the draw: countdown, prizes, visits toward the next card and every card (newest first).
+// The live draw (balls marking themselves, cards sorted by how close they are) arrives in step 8.
+// /mis-cartones/demo shows sample cards so the team can try it on a phone.
+import { useEffect, useState } from 'react'
+import { useParams } from 'react-router-dom'
+import { bingoCelular } from '../api/client'
+import { CartonBingo } from '../components/bingo/carton-bingo'
+import { fechaCantada, pesos, generarCartonDemo } from '../lib/bingo'
+import './BingoMovil.css'
+
+const REFRESCO_MS = 60000
+
+function datosDemo() {
+  const draw = new Date(); draw.setUTCDate(draw.getUTCDate() + 10); draw.setUTCHours(0, 0, 0, 0)   // 21:00 Argentina
+  const dia = n => { const d = new Date(); d.setDate(d.getDate() - n); return d.toISOString().slice(0, 10) }
+  return {
+    activo: true, demo: true, nombre: 'Marta G.', visitas: 5, faltan: 2,
+    edicion: { titulo: 'Bingo Jackpoints · Enero', nombre: 'Bingo Jackpoints', drawAt: draw.toISOString(), recibe: true,
+      premioLinea: 50000, premioBingo: 200000, extraLinea: 10000, extraBingo: 50000, visitasPorCarton: 3 },
+    cartones: [
+      { numero: 1204, serie: 1, grid: generarCartonDemo(), dia: dia(1), fuente: 'visita' },
+      { numero: 877, serie: 1, grid: generarCartonDemo(), dia: dia(4), fuente: 'puntos' },
+      { numero: 412, serie: 1, grid: generarCartonDemo(), dia: dia(9), fuente: 'visita' },
+    ],
+  }
+}
+
+function Cuenta({ hasta }) {
+  const [ahora, setAhora] = useState(() => Date.now())
+  useEffect(() => { const t = setInterval(() => setAhora(Date.now()), 1000); return () => clearInterval(t) }, [])
+  const ms = new Date(hasta).getTime() - ahora
+  if (!(ms > 0)) return <div className="bm-cuenta bm-cuenta--ya">¡La cantada está por empezar!</div>
+  const s = Math.floor(ms / 1000), d = Math.floor(s / 86400), h = Math.floor((s % 86400) / 3600), m = Math.floor((s % 3600) / 60), seg = s % 60
+  const dos = n => String(n).padStart(2, '0')
+  const caja = (v, l) => <div className="bm-cuenta-caja"><b>{v}</b><small>{l}</small></div>
+  return (
+    <div className="bm-cuenta">
+      {d > 0 && caja(d, d === 1 ? 'día' : 'días')}{caja(dos(h), 'horas')}{caja(dos(m), 'min')}{caja(dos(seg), 'seg')}
+    </div>
+  )
+}
+
+function Mensaje({ titulo, texto }) {
+  return (
+    <div className="bm bm--centro">
+      <img className="bm-logo" src="/jackpoints/logo.webp" alt="Jackpoints" />
+      <h1 className="bm-tit">{titulo}</h1>
+      <p className="bm-txt">{texto}</p>
+    </div>
+  )
+}
+
+export default function BingoMovil() {
+  const { token } = useParams()
+  const [datos, setDatos] = useState(null)
+  const [error, setError] = useState('')
+
+  // the link must not leak to other sites through the Referer header
+  useEffect(() => {
+    const meta = document.createElement('meta')
+    meta.name = 'referrer'; meta.content = 'no-referrer'
+    document.head.appendChild(meta)
+    return () => meta.remove()
+  }, [])
+
+  useEffect(() => {
+    let vivo = true
+    const cargar = async () => {
+      if (token === 'demo') { if (vivo) setDatos(d => d || datosDemo()); return }
+      try {
+        const r = await bingoCelular(token)
+        if (vivo) { setDatos(r); setError('') }
+      } catch (err) {
+        console.error('bingo celular:', err)
+        if (vivo) setError(err.status === 404 ? 'link' : 'red')
+      }
+    }
+    cargar()
+    const t = setInterval(() => { if (!document.hidden) cargar() }, REFRESCO_MS)
+    const alVolver = () => { if (!document.hidden) cargar() }
+    document.addEventListener('visibilitychange', alVolver)
+    return () => { vivo = false; clearInterval(t); document.removeEventListener('visibilitychange', alVolver) }
+  }, [token])
+
+  if (error === 'link') return <Mensaje titulo="Este link ya no funciona" texto="Pedí uno nuevo en la Máquina del Club de Sala Crespo: entrá con tu DNI, tocá Mis cartones y después Llevalos en tu celu." />
+  if (!datos) return error ? <Mensaje titulo="Sin conexión" texto="No pudimos cargar tus cartones. Revisá tu internet y volvé a abrir el link." /> : <div className="bm bm--centro"><div className="bm-cargando">Cargando tus cartones…</div></div>
+  if (!datos.activo || !datos.edicion) return <Mensaje titulo="Todavía no hay cantada abierta" texto="Cuando arranque la próxima edición, tus cartones van a aparecer acá. Guardá este link." />
+
+  const e = datos.edicion
+  const f = fechaCantada(e.drawAt)
+  const cartones = datos.cartones || []
+  const llenas = e.visitasPorCarton && datos.faltan != null ? e.visitasPorCarton - datos.faltan : 0
+  return (
+    <div className="bm">
+      {(datos.prueba || datos.demo) && <div className="bm-prueba">{datos.demo ? 'DEMO · datos de ejemplo' : 'MODO PRUEBA'}</div>}
+      <header className="bm-cab">
+        <img className="bm-logo" src="/jackpoints/logo.webp" alt="Jackpoints" />
+        <div className="bm-kick">{(e.nombre || 'Bingo Jackpoints').toUpperCase()}</div>
+        <h1 className="bm-tit">Hola, {datos.nombre}</h1>
+      </header>
+
+      <section className="bm-panel bm-cantada">
+        <div className="bm-lbl">La cantada empieza en</div>
+        <Cuenta hasta={e.drawAt} />
+        {f && <div className="bm-cuando">{f.dia.charAt(0).toUpperCase() + f.dia.slice(1)} · {f.hora} h · en las pantallas de Sala Crespo</div>}
+        <div className="bm-premios">
+          <div><small>LÍNEA</small><b>{pesos(e.premioLinea)}</b></div>
+          <div><small>BINGO</small><b>{pesos(e.premioBingo)}</b></div>
+        </div>
+        {(e.extraLinea > 0 || e.extraBingo > 0) && <p className="bm-extra">Si estás en la sala cuando ganás, cobrás un extra.</p>}
+      </section>
+
+      {e.recibe && datos.faltan != null && (
+        <section className="bm-panel bm-progreso">
+          <div className="bm-pips" aria-hidden="true">
+            {Array.from({ length: e.visitasPorCarton }, (_, i) => <i key={i} className={i < llenas ? 'on' : ''} />)}
+          </div>
+          <span>{datos.faltan === 1 ? 'Tu próxima visita a la sala suma un cartón' : `Te faltan ${datos.faltan} visitas para el próximo cartón`}</span>
+        </section>
+      )}
+
+      <section className="bm-cartones">
+        <h2 className="bm-sub">{cartones.length === 0 ? 'Todavía no tenés cartones' : cartones.length === 1 ? 'Tu cartón' : `Tus ${cartones.length} cartones`}</h2>
+        {cartones.map(c => (
+          <div key={`${c.serie}-${c.numero}`} className="bm-carton">
+            <CartonBingo numero={c.numero} serie={c.serie} grid={c.grid} dia={c.dia} />
+            <div className="bm-fuente">{c.fuente === 'puntos' ? 'Comprado con puntos' : 'Ganado por tu visita'}</div>
+          </div>
+        ))}
+      </section>
+
+      <section className="bm-panel bm-info">
+        <b>El día de la cantada, abrí este link</b>
+        <p>Los números se marcan solos en tus cartones mientras se cantan en la sala. No hace falta imprimir nada.</p>
+        <p className="bm-tip">Tip: guardalo en favoritos o agregalo a la pantalla de inicio del celular.</p>
+      </section>
+
+      <footer className="bm-pie">Este link es personal. Si lo compartiste por error, generá uno nuevo en la Máquina del Club.</footer>
+    </div>
+  )
+}

@@ -5,25 +5,10 @@
 // Rules (1/12/2026): 1st visit of the edition gives a card, then one every N visits; more can be bought
 // with points within daily/edition caps. Cards come in order from a printed-style series; never printed.
 import { useEffect, useRef, useState } from 'react'
-import { filas, numeroCarton, pesos, fechaCantada, diaCarton } from '../lib/bingo'
+import { numeroCarton, pesos, fechaCantada, diaCarton } from '../lib/bingo'
+import { CartonBingo } from '../components/bingo/carton-bingo'
 import './kiosk-bingo.css'
 
-
-export function CartonBingo({ numero, serie, grid, dia, nuevo = false, chico = false, grande = false }) {
-  return (
-    <div className={`bcarton${nuevo ? ' bcarton--nuevo' : ''}${chico ? ' bcarton--chico' : ''}${grande ? ' bcarton--grande' : ''}`}>
-      <div className="bcarton-cab">
-        <span>{serie ? <>SERIE {serie} · </> : null}CARTÓN <b>N° {numeroCarton(numero)}</b></span>
-        {nuevo ? <em className="bcarton-badge">¡NUEVO!</em> : dia ? <small>{diaCarton(dia)}</small> : null}
-      </div>
-      <div className="bcarton-grid">
-        {filas(grid).map((fila, r) => fila.map((n, c) => (
-          <span key={`${r}-${c}`} className={n ? 'bcarton-n' : 'bcarton-vacio'}>{n || ''}</span>
-        )))}
-      </div>
-    </div>
-  )
-}
 
 // Live countdown to the draw ("12 días 04 h 10 m")
 function CuentaCantada({ hasta }) {
@@ -104,11 +89,12 @@ export function FranjaBingo({ info, nuevo, saldo, comprando, onVer, onComprar })
 }
 
 // "Mis cartones": newest first in a grid you swipe through (any amount of cards fits), and a tap
-// opens one card big with arrows to move between them.
-export function MisCartones({ info, nuevo, saldo, comprando, onComprar, onCerrar }) {
+// opens one card big with arrows to move between them. "Llevalos en tu celu" shows the personal QR.
+export function MisCartones({ info, nuevo, saldo, comprando, onComprar, onPedirQr, onCerrar }) {
   const cartones = info.cartones   // newest first (server and demo)
   const [abierto, setAbierto] = useState(null)   // index of the card shown big
   const [hayMas, setHayMas] = useState(false)   // more cards below the visible area
+  const [qr, setQr] = useState(null)   // { cargando, url, img, error, renovar: 'pregunta' | 'listo' }
   const listaRef = useRef(null)
   const e = info.edicion
   const f = fechaCantada(e.drawAt)
@@ -127,6 +113,17 @@ export function MisCartones({ info, nuevo, saldo, comprando, onComprar, onCerrar
   }, [cartones.length, abierto])
 
   const c = abierto !== null ? cartones[abierto] : null
+  async function verQr(renovar = false) {
+    setAbierto(null)
+    setQr(q => ({ ...(q || {}), cargando: true, error: '', renovar: null }))
+    try {
+      const r = await onPedirQr(renovar)
+      setQr({ url: r.url, img: r.qr, renovar: renovar ? 'listo' : null })
+    } catch (err) {
+      console.error('bingo qr:', err)
+      setQr({ error: 'No se pudo generar el QR. Probá de nuevo.' })
+    }
+  }
   return (
     <div className="kiosk__carta kiosk__madre-fondo bingo-fondo" onClick={onCerrar}>
       <div className="kiosk__madre bingo-modal" onClick={ev => ev.stopPropagation()}>
@@ -138,7 +135,31 @@ export function MisCartones({ info, nuevo, saldo, comprando, onComprar, onCerrar
           {(e.extraLinea > 0 || e.extraBingo > 0) && <> · si estás en la sala cuando ganás, <b>cobrás un extra</b></>}
         </p>
 
-        {c ? (
+        {qr ? (
+          <div className="bingo-qr">
+            <div className="bingo-qr-img">
+              {qr.img ? <img src={qr.img} alt="Código QR de tus cartones" /> : <span>{qr.cargando ? 'Generando…' : ''}</span>}
+            </div>
+            <div className="bingo-qr-txt">
+              <b>Seguí tus cartones en tu celu</b>
+              <ol>
+                <li>Abrí la cámara del celular y apuntá al código.</li>
+                <li>Tocá el link que aparece y guardalo (o agregalo a la pantalla de inicio).</li>
+                <li>El día de la cantada abrilo: <b>los números se marcan solos</b>.</li>
+              </ol>
+              <small>El link es personal, no muestra tu DNI ni tus puntos. No lo compartas.</small>
+              {qr.error && <p className="bingo-error" role="alert">{qr.error}</p>}
+              {qr.renovar === 'listo' && <p className="bingo-qr-ok">✓ Listo: el link anterior ya no funciona.</p>}
+              {qr.renovar === 'pregunta'
+                ? <div className="bingo-qr-renovar">
+                    <span>¿Generar uno nuevo? El anterior deja de funcionar.</span>
+                    <button type="button" className="kiosk__mini-btn" onClick={() => verQr(true)}>SÍ, GENERAR</button>
+                    <button type="button" className="kiosk__mini-btn" onClick={() => setQr(q => ({ ...q, renovar: null }))}>NO</button>
+                  </div>
+                : qr.img && <button type="button" className="bingo-qr-link" onClick={() => setQr(q => ({ ...q, renovar: 'pregunta' }))}>¿Compartiste el link por error? Generá uno nuevo</button>}
+            </div>
+          </div>
+        ) : c ? (
           <div className="bingo-detalle">
             <button type="button" className="bingo-flecha" disabled={abierto === 0} onClick={() => setAbierto(i => i - 1)} aria-label="Cartón más nuevo">‹</button>
             <div className="bingo-detalle-centro">
@@ -172,9 +193,10 @@ export function MisCartones({ info, nuevo, saldo, comprando, onComprar, onCerrar
         {info.error && <p className="kiosk__madre-txt bingo-error" role="alert">{info.error}</p>}
         <div className="bingo-pie">
           {e.recibe && <ProgresoVisitas cada={e.visitasPorCarton} faltan={info.faltan} />}
-          {e.recibe && <BotonCompra compra={info.compra} saldo={saldo} comprando={comprando} onComprar={() => { setAbierto(null); onComprar() }} />}
-          {c
-            ? <button className="kiosk__cta bingo-volver" onClick={() => setAbierto(null)}>VER TODOS</button>
+          {e.recibe && <BotonCompra compra={info.compra} saldo={saldo} comprando={comprando} onComprar={() => { setAbierto(null); setQr(null); onComprar() }} />}
+          {!qr && onPedirQr && cartones.length > 0 && <button type="button" className="kiosk__cta kiosk__cta--hub bingo-celu-btn" onClick={() => verQr(false)}>📱 LLEVALOS EN TU CELU</button>}
+          {qr || c
+            ? <button className="kiosk__cta bingo-volver" onClick={() => { setQr(null); setAbierto(null) }}>VER TODOS</button>
             : <button className="kiosk__cta bingo-volver" onClick={onCerrar}>VOLVER</button>}
         </div>
       </div>

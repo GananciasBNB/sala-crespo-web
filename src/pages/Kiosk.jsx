@@ -32,7 +32,7 @@ const COFRE_PREVIEW = VER_COFRE === 'ganaste'
 const VER_ENCUESTA = DEMO && new URLSearchParams(window.location.search).get('encuesta') === 'ver'
 // /kiosk?demo=1&socio=ver logs the test member in and lands on their home screen (add &cofre=ganaste for the chest strip)
 const VER_SOCIO = DEMO && new URLSearchParams(window.location.search).get('socio') === 'ver'
-const { kioskLookupDni, kioskLogin, kioskSignup, kioskAcceptTerms, clubCreatePin, loyaltyCheckin, getActiveTournament, kioskInscribeTournament, promoUpdateContact, kioskSetBirthday, getLoyaltyMe, getLoyaltyCatalog, redeemLoyaltyReward, getSpinStatus, loyaltyRaffleStatus, loyaltyRaffleTicket, loyaltyRafflePack, pescaEstado, pescaEmpezar, pescaTerminar, pescaRanking, pescaLider, diaMadreEstado, diaMadrePuntos, diaMadreCupon, encuestaEstado, encuestaResponder, bingoMisCartones, bingoComprar } = DEMO ? demoApi : realApi
+const { kioskLookupDni, kioskLogin, kioskSignup, kioskAcceptTerms, clubCreatePin, loyaltyCheckin, getActiveTournament, kioskInscribeTournament, promoUpdateContact, kioskSetBirthday, getLoyaltyMe, getLoyaltyCatalog, redeemLoyaltyReward, getSpinStatus, loyaltyRaffleStatus, loyaltyRaffleTicket, loyaltyRafflePack, pescaEstado, pescaEmpezar, pescaTerminar, pescaRanking, pescaLider, diaMadreEstado, diaMadrePuntos, diaMadreCupon, encuestaEstado, encuestaResponder, bingoMisCartones, bingoComprar, bingoMiQr } = DEMO ? demoApi : realApi
 const { API_BASE } = realApi
 const kioskKey = DEMO ? () => 'demo' : realApi.kioskKey
 
@@ -1606,7 +1606,7 @@ export default function Kiosk() {
 
       {showBingo && bingoInfo && (
         <MisCartones info={bingoInfo} nuevo={bingoNuevo || checkin?.bingo?.nuevo} saldo={balance} comprando={bingoComprando}
-          onComprar={comprarCartonBingo} onCerrar={() => { setShowBingo(false); setBingoInfo(i => i && ({ ...i, error: '' })) }} />
+          onComprar={comprarCartonBingo} onPedirQr={renovar => bingoMiQr(player.token, renovar)} onCerrar={() => { setShowBingo(false); setBingoInfo(i => i && ({ ...i, error: '' })) }} />
       )}
 
       {cofre && !regalo && !madre && (
