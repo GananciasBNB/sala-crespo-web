@@ -23,6 +23,25 @@ const PROPUESTAS = DEMO && PARAMS.has('propuestas')   // compare machine designs
 // a-c were too thin for Pacha; d-f are heavy display fonts
 const FUENTES = { a: 'Cinzel+Decorative:wght@700;900', b: 'Bungee', c: 'Righteous', d: 'Lilita+One', e: 'Titan+One', f: 'Luckiest+Guy' }
 const FUENTE = FUENTES[PARAMS.get('fuente')] ? PARAMS.get('fuente') : 'd'
+// Look: 'cartel' = hall show (wine red, gold, marquee sign, bulb board); 'azul' = the first version
+const LOOK = PARAMS.get('look') === 'azul' ? 'azul' : 'cartel'
+
+// marquee bulbs around a sign (chasing lights)
+function Bombitas({ n = 34 }) {
+  // spread along the border: 40% top, 10% right, 40% bottom, 10% left
+  const pos = i => {
+    const t = i / n
+    if (t < 0.4) return [t / 0.4, 0]
+    if (t < 0.5) return [1, (t - 0.4) / 0.1]
+    if (t < 0.9) return [1 - (t - 0.5) / 0.4, 1]
+    return [0, 1 - (t - 0.9) / 0.1]
+  }
+  return (
+    <div className="btv-bombitas" aria-hidden="true">
+      {Array.from({ length: n }, (_, i) => { const [x, y] = pos(i); return <i key={i} style={{ left: `${x * 100}%`, top: `${y * 100}%`, animationDelay: `${(i % 3) * -0.3}s` }} /> })}
+    </div>
+  )
+}
 if (typeof document !== 'undefined' && !document.getElementById('btv-fuentes')) {
   const l = document.createElement('link')
   l.id = 'btv-fuentes'; l.rel = 'stylesheet'
@@ -98,7 +117,7 @@ function SecuenciaPremio({ premio, ganadores, bolillas, onSeguir, locutor }) {
   return (
     <div className={`btv-premio btv-premio--${premio}`}>
       {fase === 'canto'
-        ? <div className="btv-premio-canto">Se ha cantado<b>{nombre}</b></div>
+        ? <div className="btv-premio-canto">Se ha cantado<div className="btv-cartel btv-cartel--premio"><Bombitas n={44} /><b>{nombre}</b></div></div>
         : <>
             <div className="btv-premio-tit">{fase === 'ok' ? `${nombre} CORRECTO`.replace('LÍNEA CORRECTO', 'LÍNEA CORRECTA') : 'Verificamos el cartón'}</div>
             <div className={`btv-premio-cartones btv-premio-cartones--${mostrar.length}`}>
@@ -271,7 +290,7 @@ export default function BingoTV() {
 
   if (PROPUESTAS) {
     return (
-      <div className={`btv btv--fuente-${FUENTE}`}>
+      <div className={`btv btv--fuente-${FUENTE} btv--${LOOK}`}>
         <div className="btv-escenario" style={{ transform: `translate(-50%, -50%) scale(${escala})` }}><PropuestasBolillero /></div>
       </div>
     )
@@ -289,7 +308,7 @@ export default function BingoTV() {
   const ultima = d?.bolillas[d.bolillas.length - 1]
   const premioActual = d?.status === 'paused_line' ? 'linea' : d?.status === 'paused_bingo' ? 'bingo' : null
   return (
-    <div className={`btv btv--fuente-${FUENTE}`}>
+    <div className={`btv btv--fuente-${FUENTE} btv--${LOOK}`}>
       <div className="btv-escenario" style={{ transform: `translate(-50%, -50%) scale(${escala})` }}>
         {!st ? <div className="btv-cargando">{error || 'Cargando la cantada…'}</div> : !corriendo || d.status === 'committed' ? (
           d.status === 'finished' ? <Final st={st} /> : (
@@ -322,10 +341,10 @@ export default function BingoTV() {
           <div className="btv-juego">
             <header className="btv-cab">
               <img src="/jackpoints/logo.webp" alt="" />
-              <div className="btv-cab-tit">{st.edicion.titulo}{DEMO ? ' · DEMO' : st.edicion.sim ? ' · ENSAYO' : ''}</div>
+              <div className="btv-cartel"><Bombitas /><div className="btv-cab-tit">{st.edicion.titulo}{DEMO ? ' · DEMO' : st.edicion.sim ? ' · ENSAYO' : ''}</div></div>
               <div className="btv-cab-premios">
-                <span className={d.lineaEn !== null ? 'hecho' : ''}>LÍNEA <b>{pesos(st.edicion.premioLinea)}</b></span>
-                <span>BINGO <b>{pesos(st.edicion.premioBingo)}</b></span>
+                <span className={`btv-cartelito${d.lineaEn !== null ? ' hecho' : ''}`}>LÍNEA <b>{pesos(st.edicion.premioLinea)}</b></span>
+                <span className="btv-cartelito">BINGO <b>{pesos(st.edicion.premioBingo)}</b></span>
               </div>
             </header>
             <div className="btv-izq">

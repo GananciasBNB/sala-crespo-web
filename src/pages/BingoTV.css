@@ -235,3 +235,68 @@
 .btv--fuente-e .btv-cab-tit, .btv--fuente-e .btv-inicio h1, .btv--fuente-e .btv-final h1, .btv--fuente-e .btv-premio-canto b, .btv--fuente-e .btv-premio-tit, .btv--fuente-e .btv-ultimas-tit b, .btv--fuente-e .btv-actual-espera, .btv--fuente-e .btv-pausa,
 .btv--fuente-f .btv-cab-tit, .btv--fuente-f .btv-inicio h1, .btv--fuente-f .btv-final h1, .btv--fuente-f .btv-premio-canto b, .btv--fuente-f .btv-premio-tit, .btv--fuente-f .btv-ultimas-tit b, .btv--fuente-f .btv-actual-espera, .btv--fuente-f .btv-pausa {
   -webkit-text-stroke: 1.5px #5a3a08; filter: drop-shadow(0 4px 0 #3d2604) drop-shadow(0 0 18px rgba(255,215,90,.4)); }
+
+/* ════════ LOOK "CARTEL" (1/12/2026): hall show instead of a blue dashboard ════════
+   wine red + gold + black, velvet curtains, warm blurred lights, marquee sign with chasing bulbs,
+   bulb board in a gold frame, plaques with gold frames. ?look=azul brings back the first version. */
+.btv--cartel .btv-escenario {
+  background:
+    radial-gradient(ellipse 60% 45% at 50% 100%, rgba(255,190,90,.18), transparent 70%),
+    radial-gradient(ellipse 80% 60% at 50% 40%, #3a0d14 0%, #22070c 55%, #0d0305 100%);
+}
+/* velvet curtains on both sides */
+.btv--cartel .btv-escenario::before, .btv--cartel .btv-escenario::after { content: ''; position: absolute; top: 0; bottom: 0; width: 70px; z-index: 0; pointer-events: none;
+  background: repeating-linear-gradient(90deg, #5c0f1c 0 14px, #8a1a2c 14px 22px, #4a0c16 22px 35px); box-shadow: inset -20px 0 30px rgba(0,0,0,.55); }
+.btv--cartel .btv-escenario::before { left: 0; }
+.btv--cartel .btv-escenario::after { right: 0; transform: scaleX(-1); }
+.btv--cartel .btv-juego, .btv--cartel .btv-inicio, .btv--cartel .btv-final { position: relative; z-index: 1; }
+.btv--cartel .btv-juego { padding: 0 100px 40px !important; }
+/* warm hall lights drifting in the background */
+.btv--cartel .btv-juego::before { content: ''; position: absolute; inset: 0; z-index: -1; pointer-events: none; opacity: .55;
+  background:
+    radial-gradient(circle at 12% 30%, rgba(255,200,110,.22) 0 40px, transparent 80px),
+    radial-gradient(circle at 88% 22%, rgba(255,160,80,.18) 0 50px, transparent 100px),
+    radial-gradient(circle at 70% 85%, rgba(255,215,120,.16) 0 40px, transparent 90px),
+    radial-gradient(circle at 30% 80%, rgba(255,180,90,.14) 0 30px, transparent 70px);
+  filter: blur(6px); animation: btv-luces 18s ease-in-out infinite alternate; }
+@keyframes btv-luces { to { transform: translate(30px, -20px) scale(1.06); } }
+
+/* marquee sign */
+.btv--cartel .btv-cab { border-bottom: 0 !important; gap: 24px; }
+.btv-cartel { position: relative; padding: 10px 46px; border-radius: 18px;
+  background: linear-gradient(180deg, #a3192c, #6e0f1c); border: 4px solid #e8c35a;
+  box-shadow: 0 0 0 3px #5a3a08, 0 10px 30px rgba(0,0,0,.55), inset 0 0 24px rgba(0,0,0,.45); }
+.btv--azul .btv-cartel { background: none; border: 0; box-shadow: none; padding: 0; }
+.btv--azul .btv-bombitas, .btv--azul .btv-cartel--premio { display: contents; }
+.btv-bombitas { position: absolute; inset: 7px; pointer-events: none; }
+.btv-bombitas i { position: absolute; width: 10px; height: 10px; margin: -5px; border-radius: 50%;
+  background: #fff3c4; box-shadow: 0 0 8px 2px rgba(255,215,90,.9); animation: btv-bombita 0.9s steps(1) infinite; }
+@keyframes btv-bombita { 33% { background: #8a5a18; box-shadow: none; } 66% { background: #fff3c4; box-shadow: 0 0 8px 2px rgba(255,215,90,.9); } }
+.btv--cartel .btv-cab { justify-content: space-between; }
+.btv--cartel .btv-cab-tit { font-size: 42px !important; white-space: nowrap; }
+.btv-cartelito { padding: 8px 18px; border-radius: 12px; background: linear-gradient(180deg, #2a0a10, #12040a); border: 2px solid #e8c35a; box-shadow: 0 0 16px rgba(255,190,90,.25); color: #f3e3b5 !important; }
+.btv--azul .btv-cartelito { background: none; border: 0; box-shadow: none; padding: 0; }
+.btv--cartel .btv-cab-premios .hecho { opacity: .5; text-decoration: line-through; }
+
+/* bulb board in a gold frame */
+.btv--cartel .btv-tablero { padding: 16px; border-radius: 18px; gap: 8px !important;
+  background: radial-gradient(ellipse at center, #1a0508, #0a0203); border: 5px solid #d9b555; box-shadow: 0 0 0 3px #5a3a08, inset 0 0 30px rgba(0,0,0,.8), 0 12px 30px rgba(0,0,0,.5); }
+.btv--cartel .btv-tablero span { border-radius: 50% !important; height: 52px !important; aspect-ratio: 1; justify-self: center; font-size: 26px !important;
+  background: radial-gradient(circle at 40% 35%, #4a1c14, #24090a 70%) !important; color: rgba(255,210,150,.28) !important; border: 1px solid rgba(255,190,110,.12) !important; }
+.btv--cartel .btv-tablero span.on { background: radial-gradient(circle at 40% 35%, #fffbe8 0%, #ffe39a 45%, #f0b53c 100%) !important; color: #3a1a04 !important;
+  box-shadow: 0 0 14px 3px rgba(255,205,100,.75), 0 0 30px rgba(255,180,60,.4) !important; border-color: #fff3c4 !important; }
+.btv--cartel .btv-tablero span.ultima { box-shadow: 0 0 0 3px #fff, 0 0 30px 8px rgba(255,215,90,1) !important; }
+
+/* plaques: last balls and counters */
+.btv--cartel .btv-ultimas, .btv--cartel .btv-contadores > div {
+  background: linear-gradient(180deg, #2c0b10, #150508) !important; border: 3px solid #d9b555 !important; box-shadow: 0 0 0 2px #5a3a08, 0 8px 20px rgba(0,0,0,.5); }
+.btv--cartel .btv-ultimas-tit { border-right-color: rgba(232,195,90,.5) !important; }
+.btv--cartel .btv-contadores small { color: #f3e3b5 !important; }
+.btv--cartel .btv-cerca { border-color: #ffb347 !important; }
+
+/* prize screen: velvet + big marquee */
+.btv--cartel .btv-premio { background: radial-gradient(ellipse at center, #5a0f1c, #1a0508 75%) !important; }
+.btv-cartel--premio { margin-top: 20px; padding: 20px 80px; }
+.btv--cartel .btv-premio-canto { color: #f3e3b5 !important; }
+.btv--cartel .btv-inicio-datos span, .btv--cartel .btv-inicio-ayuda { color: #f3e3b5; }
+.btv--cartel .btv-hud, .btv--cartel .btv-voces--juego { z-index: 2; }
