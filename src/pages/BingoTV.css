@@ -227,3 +227,11 @@
 .btv .btv-contadores small { font-size: 18px !important; color: #e8d8a8 !important; }
 .btv .btv-cab-premios span { font-size: 26px !important; }
 .btv .btv-cab-premios span b, .btv .btv-inicio-datos b { font-family: 'Oswald', var(--font-body) !important; letter-spacing: 0 !important; }
+/* heavy display fonts (Pacha: the first three were too thin) + dark outline so the gold reads from afar */
+.btv--fuente-d { --btv-fuente: 'Lilita One', 'Oswald', sans-serif; --btv-peso: 400; --btv-esp: 1.5px; }
+.btv--fuente-e { --btv-fuente: 'Titan One', 'Oswald', sans-serif; --btv-peso: 400; --btv-esp: 1.5px; }
+.btv--fuente-f { --btv-fuente: 'Luckiest Guy', 'Oswald', sans-serif; --btv-peso: 400; --btv-esp: 2px; }
+.btv--fuente-d .btv-cab-tit, .btv--fuente-d .btv-inicio h1, .btv--fuente-d .btv-final h1, .btv--fuente-d .btv-premio-canto b, .btv--fuente-d .btv-premio-tit, .btv--fuente-d .btv-ultimas-tit b, .btv--fuente-d .btv-actual-espera, .btv--fuente-d .btv-pausa,
+.btv--fuente-e .btv-cab-tit, .btv--fuente-e .btv-inicio h1, .btv--fuente-e .btv-final h1, .btv--fuente-e .btv-premio-canto b, .btv--fuente-e .btv-premio-tit, .btv--fuente-e .btv-ultimas-tit b, .btv--fuente-e .btv-actual-espera, .btv--fuente-e .btv-pausa,
+.btv--fuente-f .btv-cab-tit, .btv--fuente-f .btv-inicio h1, .btv--fuente-f .btv-final h1, .btv--fuente-f .btv-premio-canto b, .btv--fuente-f .btv-premio-tit, .btv--fuente-f .btv-ultimas-tit b, .btv--fuente-f .btv-actual-espera, .btv--fuente-f .btv-pausa {
+  -webkit-text-stroke: 1.5px #5a3a08; filter: drop-shadow(0 4px 0 #3d2604) drop-shadow(0 0 18px rgba(255,215,90,.4)); }

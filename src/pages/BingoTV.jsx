@@ -19,9 +19,10 @@ const PARAMS = new URLSearchParams(window.location.search)
 const DEMO = PARAMS.get('demo') === BINGO_DEMO_KEY
 const DRAW_ID = Number(PARAMS.get('draw')) || null
 const PROPUESTAS = DEMO && PARAMS.has('propuestas')   // compare machine designs side by side
-// Display font for titles and labels (numbers keep Oswald). Options to compare with ?fuente=a|b|c
-const FUENTES = { a: 'Cinzel+Decorative:wght@700;900', b: 'Bungee', c: 'Righteous' }
-const FUENTE = FUENTES[PARAMS.get('fuente')] ? PARAMS.get('fuente') : 'a'
+// Display font for titles and labels (numbers keep Oswald). Options to compare with ?fuente=a..f
+// a-c were too thin for Pacha; d-f are heavy display fonts
+const FUENTES = { a: 'Cinzel+Decorative:wght@700;900', b: 'Bungee', c: 'Righteous', d: 'Lilita+One', e: 'Titan+One', f: 'Luckiest+Guy' }
+const FUENTE = FUENTES[PARAMS.get('fuente')] ? PARAMS.get('fuente') : 'd'
 if (typeof document !== 'undefined' && !document.getElementById('btv-fuentes')) {
   const l = document.createElement('link')
   l.id = 'btv-fuentes'; l.rel = 'stylesheet'
