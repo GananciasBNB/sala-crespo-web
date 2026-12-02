@@ -300,3 +300,13 @@
 .btv--cartel .btv-premio-canto { color: #f3e3b5 !important; }
 .btv--cartel .btv-inicio-datos span, .btv--cartel .btv-inicio-ayuda { color: #f3e3b5; }
 .btv--cartel .btv-hud, .btv--cartel .btv-voces--juego { z-index: 2; }
+/* contrast pass on the cartel look (Pacha: manage contrasts better) */
+.btv--cartel .btv-tablero span { color: rgba(255,224,180,.62) !important; font-weight: 600; border-color: rgba(255,200,130,.25) !important; }
+.btv--cartel .btv-tablero span.on { color: #2a1203 !important; font-weight: 700; }
+.btv--cartel .btv-contadores b { color: #ffe08a !important; text-shadow: 0 2px 0 #3d2604; }
+.btv--cartel .btv-contadores small, .btv--cartel .btv-ultimas-tit span, .btv--cartel .btv-cab-premios span { color: #fff3d6 !important; }
+.btv--cartel .btv-cartelito b { color: #ffd75a !important; }
+.btv--cartel .btv-ultimas, .btv--cartel .btv-contadores > div, .btv--cartel .btv-tablero { background-color: #12040a !important; }
+.btv--cartel .btv-cartel { padding: 14px 60px; }
+.btv--cartel .btv-cab-tit { font-size: 48px !important; }
+.btv--cartel .btv-hud { color: rgba(255,240,210,.45) !important; }
