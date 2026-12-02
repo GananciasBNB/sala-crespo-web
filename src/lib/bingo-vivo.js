@@ -1,7 +1,7 @@
 // Live draw feed for the member's phone (step 8).
-// - useVivoReal: polls GET /api/bingo/live. Idle (20 s) until 15 min before the draw; 1.5 s while the
+// - useVivoReal: polls GET /api/bingo/live. Idle (20 s) until 15 min before the draw; 0.8 s while the
 //   member's edition is being sung; stops while the tab is hidden and catches up when it comes back.
-//   The server holds each ball 2.5 s and each winner 4.5 s so phones never get ahead of the hall TV.
+//   The server releases each ball when it lands on the TV (3.3 s) and each prize when the TV announces it.
 // - useVivoDemo: the whole draw in the browser with the member's sample cards (demo link only); it is
 //   set up so the first card makes the line, to show the celebration.
 import { useEffect, useState } from 'react'
@@ -24,7 +24,7 @@ export function useVivoReal({ edicionId, drawAt, habilitado }) {
             if (r.activo && Number(r.edicionId) === Number(edicionId)) { v = r.v; enVivo = r.status !== 'finished'; setVivo(r) }
             else { v = null; enVivo = false; setVivo(null) }
           }
-          espera = enVivo ? 1500 : 20000
+          espera = enVivo ? 800 : 20000   // 0.8 s: in sync with the hall TV (unchanged answers are a few bytes)
         } catch (err) {
           console.warn('bingo en vivo:', err)
           espera = 5000
