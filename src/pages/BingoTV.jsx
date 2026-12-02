@@ -360,6 +360,8 @@ export default function BingoTV() {
                 <span>Línea <b>{enPuntos(st.edicion.premioLinea)}</b></span>
                 <span>Bingo <b>{enPuntos(st.edicion.premioBingo)}</b></span>
               </div>
+              {/* shown before the first ball: the order of the 90 balls is already fixed (bases, record) */}
+              {d.commitHash && <p className="btv-inicio-huella">Orden de las bolillas ya fijado · huella <code>{d.commitHash}</code></p>}
               <div className="btv-voces">
                 <span>Voz</span>
                 {VOCES_CANTADA.map(v => (

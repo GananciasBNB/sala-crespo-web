@@ -403,3 +403,5 @@
 /* prizes are paid in points */
 .btv-cartelito small { margin-left: 8px; font-size: .55em; letter-spacing: 2px; color: #f3e3b5; opacity: .9; }
 .btv-final li em small, .btv-premio em small { font-size: .5em; letter-spacing: 1px; }
+.btv-inicio-huella { margin: 0; font-size: 17px; color: #d9c8a6; max-width: 1400px; text-align: center; }
+.btv-inicio-huella code { font-size: 15px; color: #f3e3b5; word-break: break-all; }

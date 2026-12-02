@@ -43,7 +43,7 @@ export function motorDemo({ cartones = 600, segundos = 12, premioLinea = 33900, 
     return Promise.resolve({
       draw: { id: 0, status: d.status, pausado: d.pausado, bolillas, llamadas: d.llamadas, lineaEn: d.lineaEn, bingoEn: d.bingoEn,
         a1Linea: d.lineaEn === null ? cerca.linea : null, a1Bingo: cerca.bingo,
-        commitHash: 'demo · en la cantada real acá va la huella SHA-256 del orden de las bolillas', cartones, socios: cartones, segundos },
+        commitHash: 'demo · en el bingo real acá va la huella SHA-256 del orden de las bolillas', cartones, socios: cartones, segundos },
       edicion: { id: 0, titulo: 'Bingo Jackpoints', premioLinea, premioBingo, sim: true, empate: 'split' },
       ganadores: ganadores(),
     })
