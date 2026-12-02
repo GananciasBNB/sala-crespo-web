@@ -177,6 +177,7 @@ function Final({ st }) {
         <section><h2>Bingo</h2><ul>{bingo.map(fila)}</ul></section>
       </div>
       <p className="btv-final-hash">{st.draw.llamadas} bolillas cantadas · huella del orden de las bolillas: <code>{st.draw.commitHash}</code></p>
+      {st.edicion?.id && <p className="btv-final-acta">Acta y verificación: <b>saladejuegoscrespo.ar/acta-bingo/{st.edicion.id}</b></p>}
     </div>
   )
 }

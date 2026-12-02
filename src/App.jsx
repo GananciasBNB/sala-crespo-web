@@ -16,6 +16,7 @@ const Club = lazy(() => import('./pages/Club'))
 const Kiosk = lazy(() => import('./pages/Kiosk'))
 const BingoMovil = lazy(() => import('./pages/BingoMovil'))
 const BingoTV = lazy(() => import('./pages/BingoTV'))
+const ActaBingo = lazy(() => import('./pages/ActaBingo'))
 const CartaPublica = lazy(() => import('./pages/CartaPublica'))
 const CartaAdmin = lazy(() => import('./pages/CartaAdmin'))
 const ClubAdmin = lazy(() => import('./pages/ClubAdmin'))
@@ -74,7 +75,7 @@ export default function App() {
   // La carta tiene su propia barra inferior fija → ahí el banner global se pisa.
   // El kiosk es la Máquina del Club (pantalla compartida): nada de "instalá la app".
   const { pathname } = useLocation()
-  const hideInstallBanner = pathname.startsWith('/carta') || pathname.startsWith('/kiosk') || pathname.startsWith('/mis-cartones') || pathname.startsWith('/cantada-tv')
+  const hideInstallBanner = pathname.startsWith('/carta') || pathname.startsWith('/kiosk') || pathname.startsWith('/mis-cartones') || pathname.startsWith('/cantada-tv') || pathname.startsWith('/acta-bingo')
   return (
     <>
       <BusinessSchema />
@@ -177,6 +178,16 @@ export default function App() {
           <ChunkErrorBoundary>
             <Suspense fallback={<RouteFallback />}>
               <BingoTV />
+            </Suspense>
+          </ChunkErrorBoundary>
+        </>
+      } />
+      <Route path="/acta-bingo/:id" element={
+        <>
+          <PageHead title="Acta de la cantada · Jackpoints" description="" path="/acta-bingo" noindex />
+          <ChunkErrorBoundary>
+            <Suspense fallback={<RouteFallback />}>
+              <ActaBingo />
             </Suspense>
           </ChunkErrorBoundary>
         </>

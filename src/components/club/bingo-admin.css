@@ -36,3 +36,11 @@
 .bga__top li b { float: right; color: var(--oro-luz); }
 .bga__ayuda { font-size: 13px; opacity: .75; margin: 10px 0; line-height: 1.4; }
 .bga__link { all: unset; cursor: pointer; text-decoration: underline; color: inherit; opacity: .8; }
+/* winners of a finished draw */
+.bga__gan { margin-top: 6px; }
+.bga__gan-fila { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; justify-content: space-between; padding: 10px 0; border-top: 1px solid var(--borde); }
+.bga__gan-fila > * { min-width: 0; }
+.bga__gan-quien { display: flex; flex-direction: column; gap: 2px; flex: 1 1 220px; }
+.bga__gan-quien b { color: var(--oro-luz); margin-right: 4px; }
+.bga__gan-quien small { font-size: 13px; color: var(--txt2); }
+.bga__gan-check { display: flex; align-items: center; gap: 6px; font-size: 13px; }

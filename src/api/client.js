@@ -864,3 +864,10 @@ export const adminBingoCrearEnsayo = (token, body) =>
   api('/api/admin/bingo/sim', { method: 'POST', headers: authHeaders(token), body: JSON.stringify(body) })
 export const adminBingoBorrarEnsayo = (token, edicionId) =>
   api(`/api/admin/bingo/sim/${edicionId}`, { method: 'DELETE', headers: authHeaders(token) })
+// after the draw: winners, presence, crediting (superadmin), paid at the cashier
+export const adminBingoGanadores = (token, drawId) =>
+  api(`/api/admin/bingo/draw/${drawId}/ganadores`, { headers: authHeaders(token) })
+export const adminBingoGanador = (token, winnerId, accion, body) =>
+  api(`/api/admin/bingo/ganador/${winnerId}/${accion}`, { method: 'POST', headers: authHeaders(token), body: JSON.stringify(body || {}) })
+// public record of a finished draw
+export const bingoActa = (id) => api(`/api/bingo/acta/${encodeURIComponent(id)}`)

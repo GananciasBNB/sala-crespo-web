@@ -3,7 +3,7 @@
 import { useState, useEffect } from 'react'
 import {
   adminBingoConfig, adminBingoSetConfig, adminBingoEdiciones, adminBingoEdicion,
-  adminBingoCrearEdicion, adminBingoEditarEdicion, adminBingoSellar, adminBingoCrearEnsayo, adminBingoBorrarEnsayo,
+  adminBingoCrearEdicion, adminBingoEditarEdicion, adminBingoSellar, adminBingoCrearEnsayo, adminBingoBorrarEnsayo, adminBingoGanadores, adminBingoGanador,
 } from '../../api/client'
 import './bingo-admin.css'
 
@@ -146,6 +146,7 @@ function ReglasEntrega({ cfg, onGuardar }) {
 function Ensayos({ token, toast, ensayos, onCambio }) {
   const [v, setV] = useState({ cartones: '600', segundos: '12' })
   const [creando, setCreando] = useState(false)
+  const [verGan, setVerGan] = useState(null)
   async function crear() {
     setCreando(true)
     try {
@@ -173,11 +174,63 @@ function Ensayos({ token, toast, ensayos, onCambio }) {
           {ensayos.map(e => (
             <li key={e.id}>{e.title} · {e.draw_status === 'finished' ? 'terminado' : e.balls_called ? `${e.balls_called} bolillas` : 'sin empezar'}
               {' '}{e.draw_id && <a href={`/cantada-tv?draw=${e.draw_id}`} target="_blank" rel="noopener noreferrer">abrir</a>}
-              {' · '}<button className="bga__link" onClick={() => borrar(e.id)}>borrar</button></li>
+              {e.draw_status === 'finished' && <>{' · '}<button className="bga__link" onClick={() => setVerGan(x => x === e.draw_id ? null : e.draw_id)}>ganadores</button>
+                {' · '}<a href={`/acta-bingo/${e.id}`} target="_blank" rel="noopener noreferrer">acta</a></>}
+              {' · '}<button className="bga__link" onClick={() => borrar(e.id)}>borrar</button>
+              {verGan === e.draw_id && <Ganadores token={token} toast={toast} drawId={e.draw_id} />}</li>
           ))}
         </ul>
       )}
     </section>
+  )
+}
+
+// Winners of a finished draw: confirm who was in the hall (adds the extra), credit the prize
+// (creates the prize to collect at the cashier, superadmin) and mark it paid.
+function Ganadores({ token, toast, drawId }) {
+  const [lista, setLista] = useState(null)
+  const [ocupado, setOcupado] = useState(null)
+  async function cargar() {
+    try { setLista((await adminBingoGanadores(token, drawId)).ganadores) } catch (err) { toast.show(err.message, 'err') }
+  }
+  useEffect(() => { cargar() }, [drawId]) // eslint-disable-line react-hooks/exhaustive-deps
+  async function accion(g, que, body, confirmar) {
+    if (confirmar && !window.confirm(confirmar)) return
+    setOcupado(g.id)
+    try {
+      const r = await adminBingoGanador(token, g.id, que, body)
+      if (que === 'acreditar') toast.show(`Acreditado: ${pesos(r.total)} · código ${r.codigo}`)
+      await cargar()
+    } catch (err) { toast.show(err.message, 'err') }
+    finally { setOcupado(null) }
+  }
+  if (!lista) return <p className="ca__cargando">Cargando ganadores…</p>
+  if (!lista.length) return <p className="bga__ayuda">Sin ganadores.</p>
+  return (
+    <div className="bga__gan">
+      <div className="bga__lbl" style={{ marginTop: 12 }}>Ganadores{lista[0].sim ? ' (ensayo: no se acredita nada)' : ''}</div>
+      {lista.map(g => {
+        const total = g.monto + (g.acreditado ? g.bonus : g.presente ? g.extra : 0)
+        return (
+          <div key={g.id} className="bga__gan-fila">
+            <div className="bga__gan-quien">
+              <b>{g.premio === 'linea' ? 'LÍNEA' : 'BINGO'}</b> {g.nombre}{g.dni ? ` · DNI ${g.dni}` : ''}
+              <small>Cartón {g.serie}-{String(g.numero).padStart(4, '0')} · {pesos(total)}{g.presenteSenal ? ' · marcó presencia hoy' : ''}</small>
+            </div>
+            <label className="bga__gan-check">
+              <input type="checkbox" checked={!!g.presente} disabled={!!g.acreditado || g.sim || ocupado === g.id || !g.extra}
+                onChange={ev => accion(g, 'presente', { presente: ev.target.checked })} />
+              En la sala {g.extra ? `(+${pesos(g.extra)})` : '(sin extra)'}
+            </label>
+            {g.pagado ? <span className="bga__pill bga__pill--ok">Pagado</span>
+              : g.acreditado ? <button className="ca__btn ca__btn--ok" disabled={ocupado === g.id}
+                  onClick={() => accion(g, 'pagado', null, `¿Confirmás que ${g.nombre} cobró ${pesos(total)} en caja?`)}>Marcar pagado</button>
+              : <button className="ca__btn ca__btn--ok" disabled={g.sim || ocupado === g.id}
+                  onClick={() => accion(g, 'acreditar', null, `¿Acreditar ${pesos(total)} a ${g.nombre}? Le queda el premio para retirar en caja.`)}>Acreditar</button>}
+          </div>
+        )
+      })}
+    </div>
   )
 }
 
@@ -310,8 +363,10 @@ function DetalleEdicion({ token, toast, id, onEditar, onCambio }) {
         <div className="bga__fila" style={{ marginTop: 14 }}>
           <span>Cantada: {d.draw.status === 'finished' ? 'terminada' : d.draw.status === 'committed' ? 'lista para empezar' : `en curso (${d.draw.balls_called} bolillas)`}</span>
           <a className="ca__btn ca__btn--ok" href={`/cantada-tv?draw=${d.draw.id}`} target="_blank" rel="noopener noreferrer">Abrir la tele</a>
+          {d.draw.status === 'finished' && <a className="ca__btn" href={`/acta-bingo/${e.id}`} target="_blank" rel="noopener noreferrer">Acta pública</a>}
         </div>
       )}
+      {d.draw?.status === 'finished' && <Ganadores token={token} toast={toast} drawId={d.draw.id} />}
       {e.status === 'open' && (
         <div className="bga__fila" style={{ marginTop: 14 }}>
           <button className="ca__btn" onClick={() => onEditar(e)}>Editar</button>

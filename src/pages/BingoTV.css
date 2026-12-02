@@ -135,6 +135,8 @@
 .btv-final li span { grid-column: 1; font-size: 24px; color: #cfd8e8; }
 .btv-final li em { grid-row: 1 / span 2; grid-column: 2; align-self: center; font-style: normal; font-family: 'Oswald', var(--font-body); font-size: 44px; color: #ffd75a; }
 .btv-final-hash { font-size: 18px; color: #8d9ab3; max-width: 1500px; margin: 0; }
+.btv-final-acta { margin: 0; font-size: 26px; color: #f3e3c4; }
+.btv-final-acta b { color: #ffd75a; letter-spacing: 1px; }
 .btv-final-hash code { font-size: 16px; color: #b9c6dc; word-break: break-all; }
 
 /* voice selector (start screen) */
