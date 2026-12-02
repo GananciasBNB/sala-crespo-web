@@ -118,3 +118,21 @@
 .cm-aviso { margin-top: 6px; font-size: 12px; color: #f3e3c4; opacity: .85; }
 .cm-festejo .cm-confeti { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; pointer-events: none; z-index: 0; }
 .cm-festejo .cm-confeti i { display: none; }
+/* prizes always visible, best card label, strong pulse one number away (Pacha's test 1/12) */
+.cm-premios { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 10px; flex-direction: unset; }
+.cm-premio { display: flex; flex-direction: column; align-items: center; text-align: center; padding: 6px 8px; border-radius: 12px;
+  background: rgba(240,210,117,.12); border: 1px solid rgba(232,195,90,.45); min-width: 0; }
+.cm-premio small { font-size: 11px; font-weight: 700; letter-spacing: 2px; color: #f3e3c4; }
+.cm-premio b { font-family: 'Oswald', var(--font-body); font-size: 24px; line-height: 1.1; color: #ffd75a; margin: 0; letter-spacing: 0; }
+.cm-premio span { font-size: 12px; color: #fff; margin-top: 2px; }
+.cm-premio--salio { background: rgba(179,18,43,.35); border-color: #e8344e; }
+.cm-premio--salio b { color: #fff3c4; }
+.cm-mejor { position: absolute; top: -10px; left: 10px; z-index: 1; font-size: 12px; font-weight: 800; letter-spacing: 1px; padding: 3px 10px; border-radius: 999px;
+  background: linear-gradient(180deg, #fff1b8, #ffd75a 50%, #c9a84c); color: #1a1206; box-shadow: 0 2px 8px rgba(0,0,0,.5); }
+.cm-carton--a1 .bcarton { animation: cm-a1 .9s ease-in-out infinite; }
+@keyframes cm-a1 {
+  0%, 100% { box-shadow: 0 0 0 3px #ff6a3d, 0 0 10px rgba(255,106,61,.4); }
+  50% { box-shadow: 0 0 0 5px #ffd75a, 0 0 34px 6px rgba(255,170,60,.85); }
+}
+.cm-carton--a1 .cm-badge { font-size: 14px; padding: 4px 12px; animation: cm-a1-badge .9s ease-in-out infinite; }
+@keyframes cm-a1-badge { 0%, 100% { transform: scale(1); background: #ff6a3d; } 50% { transform: scale(1.12); background: #ffd75a; color: #1a1206; } }

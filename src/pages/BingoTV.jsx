@@ -12,7 +12,7 @@ import { BINGO_DEMO_KEY, pesos, numeroCarton, filas } from '../lib/bingo'
 import { CartonBingo } from '../components/bingo/carton-bingo'
 import BolilleroJaula from '../components/bingo/bolillero-jaula'   // Pacha's pick (1/12/2026)
 import PropuestasBolillero from '../components/bingo/propuestas-bolillero'
-import { crearLocutor, crearEfectos, VOCES_CANTADA, vozDisponible, clipBolilla, clipsCarton } from '../lib/bingo-audio'
+import { crearLocutor, crearEfectos, VOCES_CANTADA, vozDisponible, clipBolilla, clipsCarton, clipsComprobamos } from '../lib/bingo-audio'
 import './BingoTV.css'
 
 const PARAMS = new URLSearchParams(window.location.search)
@@ -91,17 +91,24 @@ function SecuenciaPremio({ premio, ganadores, bolillas, onSeguir, locutor }) {
   const mostrar = ganadores.slice(0, 4)
   const aVerificar = g => (esLinea ? filas(g.grid)[g.fila].filter(n => n > 0) : g.grid.filter(n => n > 0))
   const total = esLinea ? 5 : 15
+  // "Continuamos a bingo" is said here, before the next ball: said after it, the next ball's sounds cut it off
+  const yaSigue = useRef(false)
+  async function seguir() {
+    if (yaSigue.current) return
+    yaSigue.current = true
+    if (esLinea) await Promise.all([locutor?.decir('continuamos-bingo'), dormir(1600)])
+    onSeguir()
+  }
   useEffect(() => {
     let vivo = true
     ;(async () => {
       await Promise.all([dormir(2800), locutor?.decir(esLinea ? 'linea' : 'bingo')]); if (!vivo) return
       setFase('verifica')
-      await Promise.all([locutor?.decir('verificamos'), dormir(1600)]); if (!vivo) return
-      // like the hall caller: card by card, its number first, then each number read out as it lights up
+      // like the hall caller: "Comprobamos línea en el cartón número …", then each number read out as it lights up
       for (let c = 0; c < mostrar.length; c++) {
         if (!vivo) return
         setCarta(c); setTics(0)
-        await Promise.all([locutor?.decir(clipsCarton(mostrar[c].serie, mostrar[c].numero)), dormir(1400)]); if (!vivo) return
+        await Promise.all([locutor?.decir(clipsComprobamos(premio, mostrar[c].serie, mostrar[c].numero)), dormir(2200)]); if (!vivo) return
         const leer = aVerificar(mostrar[c])
         for (let i = 1; i <= total; i++) {
           if (!vivo) return
@@ -117,8 +124,8 @@ function SecuenciaPremio({ premio, ganadores, bolillas, onSeguir, locutor }) {
       const anuncio = ganadores.length === 1
         ? [esLinea ? 'linea-correcta' : 'bingo-correcto', ...clipsCarton(ganadores[0].serie, ganadores[0].numero)]
         : [cantidadClip(ganadores.length, esLinea)]
-      await Promise.all([dormir(esLinea ? 9000 : 12000), locutor?.decir([...anuncio, ...(esLinea ? [] : ['felicitaciones'])])]); if (!vivo) return
-      onSeguir()
+      await Promise.all([dormir(esLinea ? 7000 : 12000), locutor?.decir([...anuncio, ...(esLinea ? [] : ['felicitaciones'])])]); if (!vivo) return
+      await seguir()
     })()
     return () => { vivo = false }
   }, []) // eslint-disable-line react-hooks/exhaustive-deps
@@ -131,7 +138,7 @@ function SecuenciaPremio({ premio, ganadores, bolillas, onSeguir, locutor }) {
         ? <div className="btv-premio-canto">Se ha cantado<img className="btv-premio-cartel" src={`${ARTE}/cartel-${premio}.webp`} alt={nombre} /></div>
         : <>
             <div className="btv-premio-tit">{fase !== 'ok'
-              ? (mostrar.length > 1 ? `Verificamos el cartón ${Math.min(carta + 1, mostrar.length)} de ${mostrar.length}` : 'Verificamos el cartón')
+              ? `Comprobamos ${esLinea ? 'línea' : 'bingo'} en el cartón N° ${numeroCarton(mostrar[Math.min(carta, mostrar.length - 1)].numero)}${mostrar.length > 1 ? ` (${Math.min(carta + 1, mostrar.length)} de ${mostrar.length})` : ''}`
               : ganadores.length === 1
                 ? (esLinea ? 'LÍNEA CORRECTA' : 'BINGO CORRECTO')
                 : `SE HAN CANTADO ${(NUMEROS_TXT[ganadores.length] || ganadores.length).toString().toUpperCase()} ${esLinea ? 'LÍNEAS CORRECTAS' : 'BINGOS CORRECTOS'}`}</div>
@@ -158,7 +165,7 @@ function SecuenciaPremio({ premio, ganadores, bolillas, onSeguir, locutor }) {
               </div>
             )}
           </>}
-      {fase === 'ok' && <button type="button" className="btv-boton btv-boton--seguir" onClick={onSeguir}>{esLinea ? 'SEGUIR ›' : 'TERMINAR ›'}</button>}
+      {fase === 'ok' && <button type="button" className="btv-boton btv-boton--seguir" onClick={seguir}>{esLinea ? 'SEGUIR ›' : 'TERMINAR ›'}</button>}
     </div>
   )
 }
@@ -412,7 +419,7 @@ export default function BingoTV() {
             {premioActual && (
               <SecuenciaPremio key={premioActual} premio={premioActual} bolillas={d.bolillas}
                 ganadores={st.ganadores.filter(g => g.premio === premioActual)} locutor={locutor.current}
-                onSeguir={() => { if (premioActual === 'linea') locutor.current?.decir('continuamos-bingo'); accion(() => motor.reanudar()) }} />
+                onSeguir={() => accion(() => motor.reanudar())} />
             )}
             <div className="btv-voces btv-voces--juego">
               {VOCES_CANTADA.filter(v => hayVoz[v.id]).map(v => (

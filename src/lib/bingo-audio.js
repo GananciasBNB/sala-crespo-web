@@ -10,10 +10,16 @@ export const VOCES_CANTADA = [
 ]
 
 const FRASES = ['intro', 'cartones-cerrados', 'comenzamos', 'linea', 'verificamos', 'linea-correcta', 'continuamos-bingo', 'bingo',
-  'bingo-correcto', 'serie', 'carton-numero', 'empate-2', 'empate-varios', 'lineas-2', 'lineas-3', 'lineas-4', 'lineas-varias', 'bingos-2', 'bingos-3', 'bingos-4', 'bingos-varios', 'felicitaciones', 'pausa', 'reanudamos', 'ultimas-bolillas', 'outro']
+  'bingo-correcto', 'serie', 'carton-numero', 'comprobamos-linea', 'comprobamos-bingo', 'de-la-serie', 'empate-2', 'empate-varios', 'lineas-2', 'lineas-3', 'lineas-4', 'lineas-varias', 'bingos-2', 'bingos-3', 'bingos-4', 'bingos-varios', 'felicitaciones', 'pausa', 'reanudamos', 'ultimas-bolillas', 'outro']
 const TODOS = [...FRASES, ...Array.from({ length: 90 }, (_, i) => `n-${String(i + 1).padStart(2, '0')}`), ...Array.from({ length: 10 }, (_, i) => `d-${i}`)]
 
 export const clipBolilla = n => `n-${String(n).padStart(2, '0')}`
+// "Comprobamos línea en el cartón número cuatro uno dos" (+ "de la serie dos" only beyond series 1)
+export const clipsComprobamos = (premio, serie, numero) => [
+  premio === 'linea' ? 'comprobamos-linea' : 'comprobamos-bingo',
+  ...String(Number(numero)).split('').map(d => `d-${d}`),
+  ...(Number(serie) > 1 ? ['de-la-serie', ...String(serie).split('').map(d => `d-${d}`)] : []),
+]
 // "Serie uno, cartón número cero cuatro uno dos"
 export const clipsCarton = (serie, numero) => ['serie', ...String(serie).split('').map(d => `d-${d}`), 'carton-numero', ...String(numero).padStart(4, '0').split('').map(d => `d-${d}`)]
 

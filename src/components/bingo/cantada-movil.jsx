@@ -118,22 +118,30 @@ export default function CantadaMovil({ cartones, vivo, nombre }) {
         {bolillas.length > 1 && (
           <div className="cm-ultimas">{bolillas.slice(-7, -1).reverse().map(n => <Bola key={n} n={n} chica />)}</div>
         )}
-        {(vivo.ganadores || []).length > 0 && (
-          <div className="cm-premios">
-            {['linea', 'bingo'].map(p => {
-              const gs = vivo.ganadores.filter(g => g.premio === p)
-              if (!gs.length) return null
-              return <div key={p}><b>{p === 'linea' ? 'LÍNEA' : 'BINGO'}</b> {gs.map(g => `${g.nombre} (N° ${numeroCarton(g.numero)})`).join(' · ')}</div>
-            })}
-          </div>
-        )}
+        {/* the two prizes always on screen; once won, who won it */}
+        <div className="cm-premios">
+          {['linea', 'bingo'].map(p => {
+            const gs = (vivo.ganadores || []).filter(g => g.premio === p)
+            const monto = p === 'linea' ? vivo.premioLinea : vivo.premioBingo
+            return (
+              <div key={p} className={`cm-premio${gs.length ? ' cm-premio--salio' : ''}`}>
+                <small>{p === 'linea' ? 'LÍNEA' : 'BINGO'}{gs.length ? ' · SALIÓ' : ''}</small>
+                <b>{pesos(monto)}</b>
+                {gs.length > 0 && <span>{gs.map(g => `${g.nombre} (N° ${numeroCarton(g.numero)})`).join(' · ')}</span>}
+              </div>
+            )
+          })}
+        </div>
       </div>
 
       <div className="cm-cartones">
         {ordenados.map(({ c, e }, i) => {
           const b = badge(e)
+          const mejor = i === 0 && !terminado && ordenados.length > 1
+          const aUno = !terminado && (e.bingo === 1 || (!lineaHecha && e.linea === 1))   // one number away from a prize
           return (
-            <div key={clave(c)} ref={ref(clave(c))} className={`cm-carton${i === 0 && !terminado ? ' cm-carton--mejor' : ''}`}>
+            <div key={clave(c)} ref={ref(clave(c))} className={`cm-carton${mejor ? ' cm-carton--mejor' : ''}${aUno ? ' cm-carton--a1' : ''}`}>
+              {mejor && <span className="cm-mejor">★ MEJOR CARTÓN</span>}
               {b && <span className={`cm-badge cm-badge--${b.cls}`}>{b.txt}</span>}
               <CartonBingo numero={c.numero} serie={c.serie} grid={c.grid} marcados={salio} verificados={ultima ? new Set([ultima]) : null} />
             </div>
