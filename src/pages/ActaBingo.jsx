@@ -52,8 +52,8 @@ export default function ActaBingo() {
     <main className="ab">
       <header className="ab-cab">
         <img className="ab-logo" src="/bingo/arte/cartel.webp" alt="Jackpoints" />
-        {acta.sim && <span className="ab-ensayo">ENSAYO · NO ES UNA CANTADA REAL</span>}
-        <h1 className="ab-tit">Acta de la cantada</h1>
+        {acta.sim && <span className="ab-ensayo">ENSAYO · NO ES UN BINGO REAL</span>}
+        <h1 className="ab-tit">Acta del bingo</h1>
         <p className="ab-sub">{acta.titulo}</p>
       </header>
 
@@ -78,7 +78,7 @@ export default function ActaBingo() {
 
       <section className="ab-panel">
         <h2 className="ab-h2">Orden de las bolillas</h2>
-        <p className="ab-txt">Las primeras {acta.bolillasCantadas} salieron en la cantada. Las demás estaban en el bolillero y no llegaron a salir.</p>
+        <p className="ab-txt">Las primeras {acta.bolillasCantadas} salieron en el juego. Las demás estaban en el bolillero y no llegaron a salir.</p>
         <ol className="ab-orden">
           {acta.secuencia.map((n, i) => {
             const g = enBolilla(i + 1)
@@ -93,7 +93,7 @@ export default function ActaBingo() {
 
       <section className="ab-panel">
         <h2 className="ab-h2">Comprobalo vos</h2>
-        <p className="ab-txt">Antes de la primera bolilla, el sistema fijó el orden de las 90 bolillas y publicó esta huella. Si alguien hubiera cambiado el orden o los cartones durante la cantada, la huella no coincidiría.</p>
+        <p className="ab-txt">Antes de la primera bolilla, el sistema fijó el orden de las 90 bolillas y publicó esta huella. Si alguien hubiera cambiado el orden o los cartones durante el juego, la huella no coincidiría.</p>
         <div className="ab-hash"><small>Huella publicada antes de empezar</small><code>{acta.commitHash}</code></div>
         <div className="ab-hash"><small>Huella de los cartones</small><code>{acta.cardsHash}</code></div>
         <div className="ab-hash"><small>Clave secreta (se revela al terminar)</small><code>{acta.salt}</code></div>
@@ -106,7 +106,7 @@ export default function ActaBingo() {
             : <div className={`ab-res ${ok ? 'ab-res--ok' : 'ab-res--mal'}`}>
                 <p>{verif.cartones ? '✔' : '✘'} La lista de cartones coincide con su huella</p>
                 <p>{verif.orden ? '✔' : '✘'} El orden de las bolillas coincide con la huella publicada antes de empezar</p>
-                <b>{ok ? 'Cantada verificada: no se cambió nada.' : 'La verificación no coincide.'}</b>
+                <b>{ok ? 'Bingo verificado: no se cambió nada.' : 'La verificación no coincide.'}</b>
               </div>
         )}
       </section>

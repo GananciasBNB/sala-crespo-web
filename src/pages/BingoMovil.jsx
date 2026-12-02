@@ -10,19 +10,25 @@ import { bingoCelular } from '../api/client'
 import { CartonBingo } from '../components/bingo/carton-bingo'
 import CantadaMovil from '../components/bingo/cantada-movil'
 import { useVivoReal, useVivoDemo } from '../lib/bingo-vivo'
-import { fechaCantada, pesos, generarCartonDemo, BINGO_DEMO_KEY } from '../lib/bingo'
+import { fechaCantada, pesos, generarCartonDemo, BINGO_DEMO_KEY, decodificarCartonesDemo } from '../lib/bingo'
+import { isIOS, isStandalone } from '../lib/push'
 import './BingoMovil.css'
 
 const REFRESCO_MS = 60000
 
+// the kiosk demo QR brings its own cards (?c=…&v=…&nom=…); the plain demo link shows three samples
 function datosDemo() {
+  const q = new URLSearchParams(window.location.search)
+  const traidos = q.get('c') ? decodificarCartonesDemo(q.get('c')).reverse() : null
+  const visitas = Math.max(0, Number(q.get('v')) || 0)
   const draw = new Date(); draw.setUTCDate(draw.getUTCDate() + 10); draw.setUTCHours(0, 0, 0, 0)   // 21:00 Argentina
   const dia = n => { const d = new Date(); d.setDate(d.getDate() - n); return d.toISOString().slice(0, 10) }
   return {
-    activo: true, demo: true, nombre: 'Marta G.', visitas: 5, faltan: 2,
+    activo: true, demo: true, nombre: (q.get('nom') || '').slice(0, 24) || 'Marta G.',
+    visitas: traidos ? visitas : 5, faltan: traidos ? (visitas <= 0 ? 1 : 3 - ((visitas - 1) % 3)) : 2,
     edicion: { titulo: 'Bingo Jackpoints · Enero', nombre: 'Bingo Jackpoints', drawAt: draw.toISOString(), recibe: true,
       premioLinea: 50000, premioBingo: 200000, extraLinea: 10000, extraBingo: 50000, visitasPorCarton: 3 },
-    cartones: [
+    cartones: traidos || [
       { numero: 1204, serie: 1, grid: generarCartonDemo(), dia: dia(1), fuente: 'visita' },
       { numero: 877, serie: 1, grid: generarCartonDemo(), dia: dia(4), fuente: 'puntos' },
       { numero: 412, serie: 1, grid: generarCartonDemo(), dia: dia(9), fuente: 'visita' },
@@ -34,13 +40,51 @@ function Cuenta({ hasta }) {
   const [ahora, setAhora] = useState(() => Date.now())
   useEffect(() => { const t = setInterval(() => setAhora(Date.now()), 1000); return () => clearInterval(t) }, [])
   const ms = new Date(hasta).getTime() - ahora
-  if (!(ms > 0)) return <div className="bm-cuenta bm-cuenta--ya">¡La cantada está por empezar!</div>
+  if (!(ms > 0)) return <div className="bm-cuenta bm-cuenta--ya">¡El bingo está por empezar!</div>
   const s = Math.floor(ms / 1000), d = Math.floor(s / 86400), h = Math.floor((s % 86400) / 3600), m = Math.floor((s % 3600) / 60), seg = s % 60
   const dos = n => String(n).padStart(2, '0')
   const caja = (v, l) => <div className="bm-cuenta-caja"><b>{v}</b><small>{l}</small></div>
   return (
     <div className="bm-cuenta">
       {d > 0 && caja(d, d === 1 ? 'día' : 'días')}{caja(dos(h), 'horas')}{caja(dos(m), 'min')}{caja(dos(seg), 'seg')}
+    </div>
+  )
+}
+
+// "Install the app": Android/desktop Chrome get the real install prompt (captured in main.jsx);
+// iPhone and the rest get the two steps to add it to the home screen. Hidden once installed.
+function InstalarApp() {
+  const [prompt, setPrompt] = useState(() => window.__bingoInstalar || null)
+  const [pasos, setPasos] = useState(false)
+  const [lista, setLista] = useState(false)
+  useEffect(() => {
+    const al = () => setPrompt(window.__bingoInstalar || null)
+    const instalada = () => setLista(true)
+    window.addEventListener('bingo-instalable', al)
+    window.addEventListener('appinstalled', instalada)
+    return () => { window.removeEventListener('bingo-instalable', al); window.removeEventListener('appinstalled', instalada) }
+  }, [])
+  if (isStandalone()) return null
+  if (lista) return <p className="bm-tip">¡Listo! Ya tenés el Bingo en la pantalla de inicio.</p>
+  async function instalar() {
+    if (!prompt) { setPasos(true); return }
+    try {
+      prompt.prompt()
+      const r = await prompt.userChoice
+      if (r?.outcome === 'accepted') setLista(true)
+    } catch (err) {
+      console.warn('instalar bingo:', err)
+      setPasos(true)
+    }
+    window.__bingoInstalar = null
+    setPrompt(null)
+  }
+  return (
+    <div className="bm-instalar">
+      <button type="button" className="bm-demo-btn bm-demo-btn--sec" onClick={instalar}>📲 INSTALAR LA APP DEL BINGO</button>
+      {pasos && (isIOS()
+        ? <p className="bm-tip">En el iPhone: tocá <b>Compartir</b> (el cuadrado con la flecha, abajo) y después <b>«Agregar a inicio»</b>.</p>
+        : <p className="bm-tip">Tocá el menú <b>⋮</b> del navegador (arriba a la derecha) y después <b>«Instalar app»</b> o <b>«Agregar a la pantalla principal»</b>.</p>)}
     </div>
   )
 }
@@ -96,7 +140,7 @@ export default function BingoMovil() {
   // neutral text: an invalid link must not reveal what the page is for (the bingo is not public yet)
   if (error === 'link') return <Mensaje titulo="Link no disponible" texto="Este link no existe o ya no está activo." />
   if (!datos) return error ? <Mensaje titulo="Sin conexión" texto="No pudimos cargar tus cartones. Revisá tu internet y volvé a abrir el link." /> : <div className="bm bm--centro"><div className="bm-cargando">Cargando tus cartones…</div></div>
-  if (!datos.activo || !datos.edicion) return <Mensaje titulo="Todavía no hay cantada abierta" texto="Cuando arranque la próxima edición, tus cartones van a aparecer acá. Guardá este link." />
+  if (!datos.activo || !datos.edicion) return <Mensaje titulo="Todavía no hay un bingo abierto" texto="Cuando arranque la próxima edición, tus cartones van a aparecer acá. Guardá este link." />
 
   const e = datos.edicion
   const f = fechaCantada(e.drawAt)
@@ -121,10 +165,12 @@ export default function BingoMovil() {
         <h1 className="bm-tit">Hola, {datos.nombre}</h1>
       </header>
 
-      {esDemo && <button type="button" className="bm-demo-btn" onClick={() => setDemoEnVivo(true)}>▶ VER LA CANTADA EN VIVO (DEMO)</button>}
+      <InstalarApp />
+
+      {esDemo && <button type="button" className="bm-demo-btn" onClick={() => setDemoEnVivo(true)}>▶ VER EL BINGO EN VIVO (DEMO)</button>}
 
       <section className="bm-panel bm-cantada">
-        <div className="bm-lbl">La cantada empieza en</div>
+        <div className="bm-lbl">El bingo se jugará en</div>
         <Cuenta hasta={e.drawAt} />
         {f && <div className="bm-cuando">{f.dia.charAt(0).toUpperCase() + f.dia.slice(1)} · {f.hora} h · en las pantallas de Sala Crespo</div>}
         <div className="bm-premios">
@@ -154,9 +200,8 @@ export default function BingoMovil() {
       </section>
 
       <section className="bm-panel bm-info">
-        <b>El día de la cantada, abrí este link</b>
+        <b>El día del bingo, abrí este link o la app</b>
         <p>Los números se marcan solos en tus cartones mientras se cantan en la sala. No hace falta imprimir nada.</p>
-        <p className="bm-tip">Tip: guardalo en favoritos o agregalo a la pantalla de inicio del celular.</p>
       </section>
 
       <footer className="bm-pie">Este link es personal. Si lo compartiste por error, generá uno nuevo en la Máquina del Club.</footer>

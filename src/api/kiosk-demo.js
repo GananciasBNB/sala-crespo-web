@@ -3,9 +3,9 @@
 // Nothing is written to the database, nothing is printed, no mail is sent.
 // Only the public read-only endpoints (catalog, active tournament) hit the server
 // so the tester sees the real prizes and the real tournament.
-import { getLoyaltyCatalog as realCatalog, getActiveTournament as realTournament } from './client'
+import { getLoyaltyCatalog as realCatalog, getActiveTournament as realTournament, API_BASE } from './client'
 import { PREGUNTAS, PUNTOS_POR_RESPUESTA } from './encuesta-preguntas'
-import { generarCartonDemo, BINGO_DEMO_KEY } from '../lib/bingo'
+import { generarCartonDemo, BINGO_DEMO_KEY, codificarCartonesDemo } from '../lib/bingo'
 
 const STORE_KEY = 'kiosk_demo_v1'
 const SPINS_PER_WINDOW = 3
@@ -381,7 +381,14 @@ export async function encuestaResponder(token, { id, valores, texto }) {
 }
 
 // Demo QR: a fixed image of the demo phone link (/mis-cartones/demo shows sample cards, nothing real)
-export async function bingoMiQr() {
+// the QR carries this demo member's cards, so the phone demo shows the same ones
+export async function bingoMiQr(token) {
   await wait(300)
-  return { url: `https://www.saladejuegoscrespo.ar/mis-cartones/demo-${BINGO_DEMO_KEY}`, qr: '/bingo/qr-demo.png' }
+  const db = load(); const p = getPlayer(db, token); const b = demoBingoEstado(p)
+  const partes = String(p.name || '').normalize('NFC').replace(/[^A-Za-zÁÉÍÓÚÑáéíóúñü ]/g, '').trim().split(/\s+/)
+  const nom = partes[0] ? `${partes[0]}${partes[1] ? ` ${partes[1][0]}.` : ''}`.slice(0, 24) : ''
+  const q = new URLSearchParams({ c: codificarCartonesDemo(b.cartones), v: String(Math.min(99, b.visitas || 0)), nom })
+  const r = await fetch(`${API_BASE}/api/bingo/qr-demo?${q}`)
+  if (!r.ok) throw new Error('No se pudo generar el QR de la demo.')
+  return r.json()
 }

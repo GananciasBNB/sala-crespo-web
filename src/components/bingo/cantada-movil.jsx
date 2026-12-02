@@ -1,9 +1,40 @@
 // The member's phone during the draw (step 8): the last ball big, the last ones, the cards marking
 // themselves and sorting by how close they are (closest first, animated), badges ("A 1 de línea"),
-// and a celebration when one of the member's cards wins. No audio (the hall TV has the voice).
-import { useLayoutEffect, useMemo, useRef, useState } from 'react'
+// and a celebration when one of the member's cards wins. Optional voice (off by default: in the hall
+// the TV already sings; the phone voice is for members following from home).
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { CartonBingo } from './carton-bingo'
 import { filas, numeroCarton, pesos } from '../../lib/bingo'
+import { crearLocutor, clipBolilla } from '../../lib/bingo-audio'
+import Confeti from './confeti'
+
+const CLIPS_CELU = ['linea-correcta', 'bingo-correcto', ...Array.from({ length: 90 }, (_, i) => clipBolilla(i + 1))]
+const VOZ_CELU = 'julieta'
+
+// the voice on the phone: downloads only the numbers (~2 MB) the first time it is switched on
+function useVozCelu(ultima, cantPremios, ultimoPremio) {
+  const [estado, setEstado] = useState('off')   // off | cargando | on
+  const locutor = useRef(null)
+  async function alternar() {
+    if (estado === 'on') { locutor.current?.silenciar(true); setEstado('off'); return }
+    if (locutor.current) { locutor.current.silenciar(false); setEstado('on'); return }
+    setEstado('cargando')
+    try {
+      const l = crearLocutor(VOZ_CELU)
+      await l.preparar(null, CLIPS_CELU)
+      locutor.current = l
+      setEstado('on')
+    } catch (err) {
+      console.warn('voz celu:', err)
+      setEstado('off')
+    }
+  }
+  useEffect(() => { if (estado === 'on' && ultima) locutor.current?.decir(clipBolilla(ultima)) }, [ultima]) // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => {
+    if (estado === 'on' && cantPremios > 0) locutor.current?.decir(ultimoPremio === 'bingo' ? 'bingo-correcto' : 'linea-correcta')
+  }, [cantPremios]) // eslint-disable-line react-hooks/exhaustive-deps
+  return { estado, alternar }
+}
 
 const colorBola = n => `hsl(${((n - 1) / 10 | 0) * 40} 85% 55%)`
 
@@ -48,6 +79,8 @@ export default function CantadaMovil({ cartones, vivo, nombre }) {
   const mios = new Set(cartones.map(clave))
   const misPremios = (vivo.ganadores || []).filter(g => mios.has(`${g.serie}-${g.numero}`))
   const [visto, setVisto] = useState(0)   // how many of my prizes the member already closed
+  const premiosTipos = [...new Set((vivo.ganadores || []).map(g => g.premio))]
+  const voz = useVozCelu(ultima, premiosTipos.length, premiosTipos[premiosTipos.length - 1])
 
   const ordenados = useMemo(() => cartones
     .map(c => ({ c, e: estado(c.grid, salio) }))
@@ -68,7 +101,13 @@ export default function CantadaMovil({ cartones, vivo, nombre }) {
   return (
     <div className="cm">
       <div className="cm-cab">
-        <div className="cm-envivo"><i />{terminado ? 'TERMINÓ LA CANTADA' : vivo.pausado ? 'EN PAUSA' : 'EN VIVO'}</div>
+        <div className="cm-fila">
+          <div className="cm-envivo"><i />{terminado ? 'TERMINÓ EL BINGO' : vivo.pausado ? 'EN PAUSA' : 'EN VIVO'}</div>
+          <button type="button" className={`cm-sonido${voz.estado === 'on' ? ' on' : ''}`} onClick={voz.alternar} disabled={voz.estado === 'cargando'}>
+            {voz.estado === 'cargando' ? 'Cargando voz…' : voz.estado === 'on' ? '🔊 Voz activada' : '🔇 Activar voz'}
+          </button>
+        </div>
+        {voz.estado === 'on' && <div className="cm-aviso">Si estás en la sala, apagala: la voz ya sale en las pantallas.</div>}
         <div className="cm-actual">
           {ultima ? <Bola key={ultima} n={ultima} /> : <span className="cm-espera">Ya empieza…</span>}
           <div className="cm-actual-txt">
@@ -104,7 +143,7 @@ export default function CantadaMovil({ cartones, vivo, nombre }) {
 
       {misPremios.length > visto && (
         <div className="cm-festejo" role="alert">
-          <div className="cm-confeti" aria-hidden="true">{Array.from({ length: 28 }, (_, i) => <i key={i} style={{ '--i': i }} />)}</div>
+          <Confeti />
           <div className="cm-festejo-caja">
             <small>{nombre ? `¡${nombre}!` : '¡Felicitaciones!'}</small>
             <b>{misPremios.some(g => g.premio === 'bingo') ? '¡GANASTE EL BINGO!' : '¡GANASTE LA LÍNEA!'}</b>

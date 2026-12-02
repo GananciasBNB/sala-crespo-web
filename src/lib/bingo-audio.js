@@ -76,10 +76,11 @@ export function crearLocutor(voz) {
   let actual = null
   let silencio = false
 
-  async function preparar(onProgreso) {
+  // lista: only some clips (the phone downloads just the numbers and a few phrases)
+  async function preparar(onProgreso, lista = TODOS) {
     ctx = await contexto()
     let listos = 0
-    const cola = [...TODOS]
+    const cola = [...lista]
     await Promise.all(Array.from({ length: 6 }, async () => {
       for (let n = cola.shift(); n; n = cola.shift()) {
         try {
@@ -87,7 +88,7 @@ export function crearLocutor(voz) {
           if (r.ok) buffers.set(n, await ctx.decodeAudioData(await r.arrayBuffer()))
         } catch (err) { console.warn('cantada audio', n, err) }
         listos++
-        onProgreso?.(listos / TODOS.length)
+        onProgreso?.(listos / lista.length)
       }
     }))
     return buffers.size

@@ -107,3 +107,14 @@
 @keyframes cm-cae { to { transform: translateY(110vh) rotate(720deg); } }
 /* the drawn ball never starts invisible (a paused animation in a background tab left it tiny) */
 @keyframes cm-sale { from { transform: scale(.75); } 60% { transform: scale(1.08); } to { transform: none; } }
+.bm-instalar { display: flex; flex-direction: column; align-items: center; gap: 8px; text-align: center; }
+.bm-demo-btn--sec { background: rgba(26,5,8,.85); color: #ffd75a; border: 2px solid #e8c35a; box-shadow: none; }
+/* voice toggle + canvas confetti */
+.cm-fila { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.cm-sonido { border: 1.5px solid #e8c35a; border-radius: 999px; padding: 6px 12px; font-size: 13px; font-weight: 700;
+  background: rgba(26,5,8,.9); color: #ffd75a; cursor: pointer; white-space: nowrap; }
+.cm-sonido.on { background: #ffd75a; color: #1a1206; }
+.cm-sonido:disabled { opacity: .7; cursor: wait; }
+.cm-aviso { margin-top: 6px; font-size: 12px; color: #f3e3c4; opacity: .85; }
+.cm-festejo .cm-confeti { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; pointer-events: none; z-index: 0; }
+.cm-festejo .cm-confeti i { display: none; }

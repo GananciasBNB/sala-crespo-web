@@ -73,11 +73,11 @@ export function FranjaBingo({ info, nuevo, saldo, comprando, onVer, onComprar })
           {nuevo
             ? <>¡Sumaste el cartón <b>N° {numeroCarton(nuevo.numero)}</b> por tu visita! Ya tenés <b>{textoCartones(n)}</b></>
             : n > 0
-              ? <>Tenés <b>{textoCartones(n)}</b> para la cantada</>
+              ? <>Tenés <b>{textoCartones(n)}</b> para el bingo</>
               : <>Tu primera visita del mes te da un cartón gratis · Bingo de <b>{pesos(e.premioBingo)}</b></>}
         </span>
         {e.recibe && <ProgresoVisitas cada={e.visitasPorCarton} faltan={info.faltan} />}
-        {f && <small>Cantada {f.dia} a las {f.hora} · Línea {pesos(e.premioLinea)} · Bingo {pesos(e.premioBingo)}</small>}
+        {f && <small>Se juega el {f.dia} a las {f.hora} · Línea {pesos(e.premioLinea)} · Bingo {pesos(e.premioBingo)}</small>}
       </div>
       <div className="franja-bingo-cuenta"><small>Faltan</small><CuentaCantada hasta={e.drawAt} /></div>
       <div className="franja-bingo-btns">
@@ -130,7 +130,7 @@ export function MisCartones({ info, nuevo, saldo, comprando, onComprar, onPedirQ
         <div className="kiosk__madre-kick">{(e.nombre || 'Bingo Jackpoints').toUpperCase()}{info.prueba ? ' · MODO PRUEBA' : ''}</div>
         <h2 className="kiosk__madre-tit bingo-tit">{cartones.length === 0 ? 'Todavía no tenés cartones' : cartones.length === 1 ? 'Tu cartón' : `Tus ${cartones.length} cartones`}</h2>
         <p className="bingo-regla">
-          {f && <>Cantada el <b>{f.dia} a las {f.hora}</b> en las pantallas de la sala · </>}
+          {f && <>Se juega el <b>{f.dia} a las {f.hora}</b> en las pantallas de la sala · </>}
           Línea <b>{pesos(e.premioLinea)}</b> · Bingo <b>{pesos(e.premioBingo)}</b>
           {(e.extraLinea > 0 || e.extraBingo > 0) && <> · si estás en la sala cuando ganás, <b>cobrás un extra</b></>}
         </p>
@@ -145,7 +145,7 @@ export function MisCartones({ info, nuevo, saldo, comprando, onComprar, onPedirQ
               <ol>
                 <li>Abrí la cámara del celular y apuntá al código.</li>
                 <li>Tocá el link que aparece y guardalo (o agregalo a la pantalla de inicio).</li>
-                <li>El día de la cantada abrilo: <b>los números se marcan solos</b>.</li>
+                <li>El día del bingo abrilo: <b>los números se marcan solos</b>.</li>
               </ol>
               <small>El link es personal, no muestra tu DNI ni tus puntos. No lo compartas.</small>
               {qr.error && <p className="bingo-error" role="alert">{qr.error}</p>}

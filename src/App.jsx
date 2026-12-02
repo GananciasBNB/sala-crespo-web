@@ -184,7 +184,7 @@ export default function App() {
       } />
       <Route path="/acta-bingo/:id" element={
         <>
-          <PageHead title="Acta de la cantada · Jackpoints" description="" path="/acta-bingo" noindex />
+          <PageHead title="Acta del bingo · Jackpoints" description="" path="/acta-bingo" noindex />
           <ChunkErrorBoundary>
             <Suspense fallback={<RouteFallback />}>
               <ActaBingo />

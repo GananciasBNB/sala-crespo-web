@@ -51,9 +51,9 @@ export function diaCarton(ymd) {
 // Why a points purchase was refused (server error codes)
 const MOTIVO_COMPRA = {
   tope_dia: 'Ya compraste los cartones de hoy. Mañana podés comprar más.',
-  tope_edicion: 'Llegaste al máximo de cartones comprados para esta cantada.',
+  tope_edicion: 'Llegaste al máximo de cartones comprados para este bingo.',
   saldo: 'No te alcanzan los puntos para comprar un cartón.',
-  cerrado: 'Los cartones para esta cantada ya están cerrados.',
+  cerrado: 'Los cartones para este bingo ya están cerrados.',
   sin_compra: 'Por ahora los cartones no se venden con puntos.',
 }
 export const mensajeCompra = error => MOTIVO_COMPRA[error] || 'No se pudo comprar el cartón. Avisá en caja.'
@@ -93,3 +93,32 @@ export const repartoPremio = (premio, k, modo) => (modo === 'full_each' ? premio
 
 // How the caller reads a ball (hall style, Pacha 1/12/2026): 60s and 70s also digit by digit
 export const seRepiteEnDigitos = n => n >= 60 && n <= 79
+
+// Demo only: the kiosk demo QR carries the sample cards to the phone demo inside the link.
+// Per card 18 bytes: number (2), source (1: 1 = points), the 15 numbers row by row. base64url.
+export function codificarCartonesDemo(cartones) {
+  const bytes = []
+  for (const c of cartones.slice(0, 30)) {
+    bytes.push((c.numero >> 8) & 255, c.numero & 255, c.fuente === 'puntos' ? 1 : 0)
+    for (const n of c.grid) if (n > 0) bytes.push(n)
+  }
+  return btoa(String.fromCharCode(...bytes)).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '')
+}
+export function decodificarCartonesDemo(txt) {
+  try {
+    const bin = atob(String(txt).replace(/-/g, '+').replace(/_/g, '/'))
+    const b = [...bin].map(ch => ch.charCodeAt(0))
+    const out = []
+    for (let i = 0; i + 18 <= b.length; i += 18) {
+      const grid = new Array(27).fill(0)
+      const nums = b.slice(i + 3, i + 18)
+      if (nums.some(n => n < 1 || n > 90)) return []
+      nums.forEach((n, k) => { grid[Math.floor(k / 5) * 9 + Math.min(8, Math.floor(n / 10))] = n })
+      out.push({ numero: (b[i] << 8) | b[i + 1], serie: 1, grid, fuente: b[i + 2] === 1 ? 'puntos' : 'visita' })
+    }
+    return out
+  } catch (err) {
+    console.warn('cartones demo inválidos:', err)
+    return []
+  }
+}
