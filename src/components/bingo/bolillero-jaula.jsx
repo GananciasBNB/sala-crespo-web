@@ -20,7 +20,7 @@ const MERIDIANOS = 12
 // base, plates and tray, all from these numbers
 const BASE = { y: H - 128, alto: 110, ancho: 236 }   // screen: centred, top at y
 const PLACA = { ancho: 136, alto: 64, separacion: 142 }
-const BANDEJA = { x: CX, y: BASE.y - 6, rx: 46, ry: 14 }
+
 
 const cy_ = Math.cos(AY), sy_ = Math.sin(AY), cx_ = Math.cos(AX), sx_ = Math.sin(AX)
 // cage/world coordinates (y up, z toward the camera before the view turn) -> view coordinates
@@ -34,7 +34,19 @@ const proyectar = (x, y, z) => {
   return { x: CX + vx * s, y: CY - vy * s, s, z: vz }
 }
 const suave = e => e * e * (3 - 2 * e)
-const puerta = proyectar(0, -RC + 4, 0)      // door at the bottom of the cage
+// door: the lowest point of the cage's outline as seen on screen (viewed from above, it sits lower than
+// the bottom pole), so the funnel joins the wires instead of floating below them (Pacha, 1/12/2026)
+const puerta = (() => {
+  let mejor = null
+  for (let i = 0; i <= 180; i++) {
+    const t = (i / 180) * Math.PI
+    const p = proyectar(0, -RC * Math.sin(t), RC * Math.cos(t))
+    if (!mejor || p.y > mejor.y) mejor = p
+  }
+  return mejor
+})()
+// tray right under the door, so the funnel drops straight (the door sits a bit left because of the view)
+const BANDEJA = { x: puerta.x, y: BASE.y - 6, rx: 46, ry: 14 }
 
 function crearBola(n) {
   for (;;) {
@@ -229,7 +241,7 @@ export default function BolilleroJaula({ bolillas, girando }) {
 
     // short gold funnel from the door down to the tray (glass in the middle so the ball shows)
     const embudo = (frente) => {
-      const arriba = puerta.y - 6, abajo = BANDEJA.y - BANDEJA.ry, a1 = BR * 1.9, a2 = BR * 1.6
+      const arriba = puerta.y - 14, abajo = BANDEJA.y - BANDEJA.ry, a1 = BR * 1.9, a2 = BR * 1.6
       if (!frente) {
         ctx.fillStyle = 'rgba(170,210,255,.16)'
         ctx.beginPath(); ctx.moveTo(puerta.x - a1, arriba); ctx.lineTo(puerta.x + a1, arriba); ctx.lineTo(BANDEJA.x + a2, abajo); ctx.lineTo(BANDEJA.x - a2, abajo); ctx.closePath(); ctx.fill()
@@ -239,7 +251,8 @@ export default function BolilleroJaula({ bolillas, girando }) {
       g.addColorStop(0, '#7a5a12'); g.addColorStop(0.5, '#f6dc86'); g.addColorStop(1, '#7a5a12')
       ctx.strokeStyle = g; ctx.lineWidth = 5; ctx.lineCap = 'round'
       ctx.beginPath(); ctx.moveTo(puerta.x - a1, arriba); ctx.lineTo(BANDEJA.x - a2, abajo); ctx.moveTo(puerta.x + a1, arriba); ctx.lineTo(BANDEJA.x + a2, abajo); ctx.stroke()
-      ctx.fillStyle = g; ctx.beginPath(); ctx.roundRect(puerta.x - a1 - 4, arriba - 5, (a1 + 4) * 2, 9, 4); ctx.fill()   // collar at the door
+      ctx.fillStyle = g; ctx.beginPath(); ctx.roundRect(puerta.x - a1 - 6, arriba - 6, (a1 + 6) * 2, 14, 6); ctx.fill()   // collar gripping the cage
+      ctx.strokeStyle = '#5a3a08'; ctx.lineWidth = 1.5; ctx.stroke()
     }
 
     const dibujar = ahora => {

@@ -26,22 +26,11 @@ const FUENTE = FUENTES[PARAMS.get('fuente')] ? PARAMS.get('fuente') : 'd'
 // Look: 'cartel' = hall show (wine red, gold, marquee sign, bulb board); 'azul' = the first version
 const LOOK = PARAMS.get('look') === 'azul' ? 'azul' : 'cartel'
 
-// marquee bulbs around a sign (chasing lights)
-function Bombitas({ n = 34 }) {
-  // spread along the border: 40% top, 10% right, 40% bottom, 10% left
-  const pos = i => {
-    const t = i / n
-    if (t < 0.4) return [t / 0.4, 0]
-    if (t < 0.5) return [1, (t - 0.4) / 0.1]
-    if (t < 0.9) return [1 - (t - 0.5) / 0.4, 1]
-    return [0, 1 - (t - 0.9) / 0.1]
-  }
-  return (
-    <div className="btv-bombitas" aria-hidden="true">
-      {Array.from({ length: n }, (_, i) => { const [x, y] = pos(i); return <i key={i} style={{ left: `${x * 100}%`, top: `${y * 100}%`, animationDelay: `${(i % 3) * -0.3}s` }} /> })}
-    </div>
-  )
-}
+// Stage art generated with ChatGPT (1/12/2026, originals in giro-diario-assets/arte-bingo-original)
+const ARTE = '/bingo/arte'
+// the full stage arch: start, prize and end screens (in the draw its curtains would cover the cage and board)
+const Arco = () => <img className="btv-arco" src={`${ARTE}/arco.webp`} alt="" aria-hidden="true" />
+
 if (typeof document !== 'undefined' && !document.getElementById('btv-fuentes')) {
   const l = document.createElement('link')
   l.id = 'btv-fuentes'; l.rel = 'stylesheet'
@@ -89,10 +78,15 @@ function Tablero({ bolillas }) {
   )
 }
 
-// Prize sequence: "Se ha cantado línea" -> the winning cards are checked number by number -> "Línea correcta"
+// Prize sequence: "Se ha cantado línea" -> each winning card is checked number by number, one card after
+// the other, the caller reading its number and its numbers -> "Línea correcta" / "Se han cantado 2 líneas
+// correctas". Several winners at once are not a tie: every card is checked and announced (Pacha, 1/12/2026).
+const cantidadClip = (k, esLinea) => (esLinea ? (k <= 4 ? `lineas-${k}` : 'lineas-varias') : (k <= 4 ? `bingos-${k}` : 'bingos-varios'))
+const NUMEROS_TXT = ['', 'una', 'dos', 'tres', 'cuatro']
 function SecuenciaPremio({ premio, ganadores, bolillas, onSeguir, locutor }) {
   const [fase, setFase] = useState('canto')   // canto | verifica | ok
-  const [tics, setTics] = useState(0)
+  const [tics, setTics] = useState(0)         // numbers checked on the card being verified
+  const [carta, setCarta] = useState(0)       // index of the card being verified
   const esLinea = premio === 'linea'
   const mostrar = ganadores.slice(0, 4)
   const aVerificar = g => (esLinea ? filas(g.grid)[g.fila].filter(n => n > 0) : g.grid.filter(n => n > 0))
@@ -102,12 +96,28 @@ function SecuenciaPremio({ premio, ganadores, bolillas, onSeguir, locutor }) {
     ;(async () => {
       await Promise.all([dormir(2800), locutor?.decir(esLinea ? 'linea' : 'bingo')]); if (!vivo) return
       setFase('verifica')
-      locutor?.decir('verificamos')
-      for (let i = 1; i <= total; i++) { await dormir(esLinea ? 600 : 300); if (!vivo) return; setTics(i) }
-      await dormir(700); if (!vivo) return
+      await Promise.all([locutor?.decir('verificamos'), dormir(1600)]); if (!vivo) return
+      // like the hall caller: card by card, its number first, then each number read out as it lights up
+      for (let c = 0; c < mostrar.length; c++) {
+        if (!vivo) return
+        setCarta(c); setTics(0)
+        await Promise.all([locutor?.decir(clipsCarton(mostrar[c].serie, mostrar[c].numero)), dormir(1400)]); if (!vivo) return
+        const leer = aVerificar(mostrar[c])
+        for (let i = 1; i <= total; i++) {
+          if (!vivo) return
+          setTics(i)
+          await Promise.all([locutor?.decir(clipBolilla(leer[i - 1])), dormir(esLinea ? 1100 : 750)])
+        }
+        await dormir(900)
+      }
+      if (!vivo) return
+      setCarta(mostrar.length)
+      await dormir(600); if (!vivo) return
       setFase('ok')
-      const quien = ganadores.length === 1 ? clipsCarton(ganadores[0].serie, ganadores[0].numero) : [ganadores.length === 2 ? 'empate-2' : 'empate-varios']
-      await Promise.all([dormir(esLinea ? 9000 : 12000), locutor?.decir([esLinea ? 'linea-correcta' : 'bingo-correcto', ...quien, ...(esLinea ? [] : ['felicitaciones'])])]); if (!vivo) return
+      const anuncio = ganadores.length === 1
+        ? [esLinea ? 'linea-correcta' : 'bingo-correcto', ...clipsCarton(ganadores[0].serie, ganadores[0].numero)]
+        : [cantidadClip(ganadores.length, esLinea)]
+      await Promise.all([dormir(esLinea ? 9000 : 12000), locutor?.decir([...anuncio, ...(esLinea ? [] : ['felicitaciones'])])]); if (!vivo) return
       onSeguir()
     })()
     return () => { vivo = false }
@@ -116,17 +126,23 @@ function SecuenciaPremio({ premio, ganadores, bolillas, onSeguir, locutor }) {
   const nombre = esLinea ? 'LÍNEA' : 'BINGO'
   return (
     <div className={`btv-premio btv-premio--${premio}`}>
+      <Arco />
       {fase === 'canto'
-        ? <div className="btv-premio-canto">Se ha cantado<div className="btv-cartel btv-cartel--premio"><Bombitas n={44} /><b>{nombre}</b></div></div>
+        ? <div className="btv-premio-canto">Se ha cantado<img className="btv-premio-cartel" src={`${ARTE}/cartel-${premio}.webp`} alt={nombre} /></div>
         : <>
-            <div className="btv-premio-tit">{fase === 'ok' ? `${nombre} CORRECTO`.replace('LÍNEA CORRECTO', 'LÍNEA CORRECTA') : 'Verificamos el cartón'}</div>
+            <div className="btv-premio-tit">{fase !== 'ok'
+              ? (mostrar.length > 1 ? `Verificamos el cartón ${Math.min(carta + 1, mostrar.length)} de ${mostrar.length}` : 'Verificamos el cartón')
+              : ganadores.length === 1
+                ? (esLinea ? 'LÍNEA CORRECTA' : 'BINGO CORRECTO')
+                : `SE HAN CANTADO ${(NUMEROS_TXT[ganadores.length] || ganadores.length).toString().toUpperCase()} ${esLinea ? 'LÍNEAS CORRECTAS' : 'BINGOS CORRECTOS'}`}</div>
             <div className={`btv-premio-cartones btv-premio-cartones--${mostrar.length}`}>
-              {mostrar.map(g => {
+              {mostrar.map((g, j) => {
                 const nums = aVerificar(g)
+                const hechos = j < carta ? nums.length : j === carta ? tics : 0
                 return (
                   <div key={`${g.serie}-${g.numero}`} className="btv-premio-carton">
                     <CartonBingo numero={g.numero} serie={g.serie} grid={g.grid} grande={mostrar.length === 1}
-                      marcados={salio} verificados={new Set(nums.slice(0, tics))} fila={esLinea ? g.fila : null} titulo={fase === 'ok' ? g.nombre : null} />
+                      marcados={salio} verificados={new Set(nums.slice(0, hechos))} fila={esLinea ? g.fila : null} titulo={fase === 'ok' ? g.nombre : null} />
                   </div>
                 )
               })}
@@ -135,7 +151,9 @@ function SecuenciaPremio({ premio, ganadores, bolillas, onSeguir, locutor }) {
               <div className="btv-premio-ok">
                 {ganadores.length === 1
                   ? <><b>{ganadores[0].nombre}</b> · Serie {ganadores[0].serie} · Cartón N° {numeroCarton(ganadores[0].numero)} · <em>{pesos(ganadores[0].monto)}</em></>
-                  : <><b>Empate: {ganadores.length} cartones</b> · {pesos(ganadores[0].monto)} cada uno{ganadores.length > 4 ? ` · y ${ganadores.length - 4} más` : ''}</>}
+                  : <div className="btv-premio-lista">{ganadores.map(g => (
+                      <div key={`${g.serie}-${g.numero}`}><b>{g.nombre}</b> · Cartón N° {numeroCarton(g.numero)} · <em>{pesos(g.monto)}</em></div>
+                    ))}</div>}
                 {esLinea && <div className="btv-premio-sigue">Continuamos a bingo</div>}
               </div>
             )}
@@ -151,7 +169,8 @@ function Final({ st }) {
   const fila = (g, i) => <li key={i}><b>{g.nombre}</b><span>Serie {g.serie} · Cartón N° {numeroCarton(g.numero)}</span><em>{pesos(g.monto)}</em></li>
   return (
     <div className="btv-final">
-      <img src="/jackpoints/logo.webp" alt="Jackpoints" />
+      <Arco />
+      <img className="btv-final-cartel" src={`${ARTE}/cartel.webp`} alt="Bingo Jackpoints" />
       <h1>¡Gracias por jugar!</h1>
       <div className="btv-final-cols">
         <section><h2>Línea</h2><ul>{linea.map(fila)}</ul></section>
@@ -183,6 +202,7 @@ export default function BingoTV() {
   const locutor = useRef(null)
   const efectos = useRef(null)
   const [arrancando, setArrancando] = useState(false)   // start tapped: the button locks at once
+  const [premioListo, setPremioListo] = useState(null)  // the prize screen shows once the winning ball was called out
   const [presentando, setPresentando] = useState(false) // intro being said: the first ball waits
   const dicho = useRef({ cerca: false, fin: false })
 
@@ -283,6 +303,14 @@ export default function BingoTV() {
       setPresentando(false)
     }
   }
+  // a prize: first the winning ball drops and is called out, then "Se ha cantado..." (it used to show at once)
+  const premioPendiente = st?.draw.status === 'paused_line' ? 'linea' : st?.draw.status === 'paused_bingo' ? 'bingo' : null
+  useEffect(() => {
+    if (!premioPendiente) return
+    const t = setTimeout(() => setPremioListo(premioPendiente), corriendo ? SALIDA_MS + 2600 : 0)
+    return () => clearTimeout(t)
+  }, [premioPendiente, corriendo])
+
   // the goodbye, once, when the draw ends on this screen
   useEffect(() => {
     if (corriendo && st?.draw.status === 'finished' && !dicho.current.fin) { dicho.current.fin = true; efectos.current?.ambiente(false); locutor.current?.decir('outro') }
@@ -306,7 +334,8 @@ export default function BingoTV() {
 
   const d = st?.draw
   const ultima = d?.bolillas[d.bolillas.length - 1]
-  const premioActual = d?.status === 'paused_line' ? 'linea' : d?.status === 'paused_bingo' ? 'bingo' : null
+  const premioEnMotor = d?.status === 'paused_line' ? 'linea' : d?.status === 'paused_bingo' ? 'bingo' : null
+  const premioActual = premioEnMotor && premioListo === premioEnMotor ? premioEnMotor : null
   return (
     <div className={`btv btv--fuente-${FUENTE} btv--${LOOK}`}>
       <div className="btv-escenario" style={{ transform: `translate(-50%, -50%) scale(${escala})` }}>
@@ -315,8 +344,9 @@ export default function BingoTV() {
             <div className="btv-inicio">
               {DEMO && <div className="btv-demo">DEMO · datos de ejemplo</div>}
               {st.edicion.sim && !DEMO && <div className="btv-demo">ENSAYO · nombres ficticios</div>}
-              <img src="/jackpoints/logo.webp" alt="Jackpoints" />
-              <h1>{st.edicion.titulo}</h1>
+              <Arco />
+              <img className="btv-inicio-cartel" src={`${ARTE}/cartel.webp`} alt={st.edicion.titulo} />
+              {st.edicion.titulo !== 'Bingo Jackpoints' && <h1>{st.edicion.titulo}</h1>}
               <div className="btv-inicio-datos">
                 <span><b>{d.cartones.toLocaleString('es-AR')}</b> cartones en juego</span>
                 <span>Línea <b>{pesos(st.edicion.premioLinea)}</b></span>
@@ -340,8 +370,10 @@ export default function BingoTV() {
         ) : d.status === 'finished' ? <Final st={st} /> : (
           <div className="btv-juego">
             <header className="btv-cab">
-              <img src="/jackpoints/logo.webp" alt="" />
-              <div className="btv-cartel"><Bombitas /><div className="btv-cab-tit">{st.edicion.titulo}{DEMO ? ' · DEMO' : st.edicion.sim ? ' · ENSAYO' : ''}</div></div>
+              <div className="btv-cab-cartel">
+                <img src={`${ARTE}/cartel.webp`} alt={st.edicion.titulo} />
+                {(DEMO || st.edicion.sim) && <em className="btv-cab-marca">{DEMO ? 'DEMO' : 'ENSAYO'}</em>}
+              </div>
               <div className="btv-cab-premios">
                 <span className={`btv-cartelito${d.lineaEn !== null ? ' hecho' : ''}`}>LÍNEA <b>{pesos(st.edicion.premioLinea)}</b></span>
                 <span className="btv-cartelito">BINGO <b>{pesos(st.edicion.premioBingo)}</b></span>
@@ -366,7 +398,7 @@ export default function BingoTV() {
                     ))}
                 </div>
               </div>
-              <Tablero bolillas={d.bolillas} />
+              <div className="btv-marco"><Tablero bolillas={d.bolillas} /></div>
               <div className="btv-contadores">
                 <div><b>{d.llamadas}</b><small>bolillas</small></div>
                 <div><b>{d.cartones.toLocaleString('es-AR')}</b><small>cartones</small></div>

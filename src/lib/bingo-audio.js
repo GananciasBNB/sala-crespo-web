@@ -10,7 +10,7 @@ export const VOCES_CANTADA = [
 ]
 
 const FRASES = ['intro', 'cartones-cerrados', 'comenzamos', 'linea', 'verificamos', 'linea-correcta', 'continuamos-bingo', 'bingo',
-  'bingo-correcto', 'serie', 'carton-numero', 'empate-2', 'empate-varios', 'felicitaciones', 'pausa', 'reanudamos', 'ultimas-bolillas', 'outro']
+  'bingo-correcto', 'serie', 'carton-numero', 'empate-2', 'empate-varios', 'lineas-2', 'lineas-3', 'lineas-4', 'lineas-varias', 'bingos-2', 'bingos-3', 'bingos-4', 'bingos-varios', 'felicitaciones', 'pausa', 'reanudamos', 'ultimas-bolillas', 'outro']
 const TODOS = [...FRASES, ...Array.from({ length: 90 }, (_, i) => `n-${String(i + 1).padStart(2, '0')}`), ...Array.from({ length: 10 }, (_, i) => `d-${i}`)]
 
 export const clipBolilla = n => `n-${String(n).padStart(2, '0')}`

@@ -310,3 +310,91 @@
 .btv--cartel .btv-cartel { padding: 14px 60px; }
 .btv--cartel .btv-cab-tit { font-size: 48px !important; }
 .btv--cartel .btv-hud { color: rgba(255,240,210,.45) !important; }
+
+/* ════════ ChatGPT stage art (1/12/2026) ════════ */
+.btv--cartel .btv-escenario { background: #1a0508 url('/bingo/arte/fondo.webp') center / cover no-repeat !important; }
+.btv--cartel .btv-escenario::before, .btv--cartel .btv-escenario::after { content: none !important; }
+.btv--cartel .btv-juego::before { content: none !important; }
+.btv--cartel .btv-juego { padding: 0 60px 36px !important; }
+/* full arch over the edges (transparent centre) on start / prize / end screens */
+.btv-arco { position: absolute; inset: 0; width: 100%; height: 100%; z-index: 3; pointer-events: none; }
+.btv--azul .btv-arco, .btv--azul .btv-cab-cartel img { display: none; }
+/* draw header: the sign */
+.btv-cab-logo { height: 80px !important; }
+.btv-cab-cartel { position: relative; height: 112px; display: flex; align-items: center; }
+.btv-cab-cartel img { height: 112px; width: auto; filter: drop-shadow(0 8px 16px rgba(0,0,0,.6)); }
+.btv-cab-marca { position: absolute; right: -10px; top: 0; font-style: normal; font-size: 16px; font-weight: 700; letter-spacing: 2px; padding: 2px 10px; border-radius: 999px; background: #ff9f43; color: #1a1206; }
+.btv--azul .btv-cab-cartel::after { content: attr(data-t); }
+/* board inside the gold bulb frame (interior measured on the image: ~7% sides, 18% top, 13% bottom) */
+.btv-marco { position: relative; width: 790px; aspect-ratio: 1402 / 1122; align-self: center; background: url('/bingo/arte/marco-tablero.webp') center / 100% 100% no-repeat; }
+.btv--azul .btv-marco { width: auto; aspect-ratio: auto; background: none; }
+.btv--cartel .btv-marco .btv-tablero { position: absolute; left: 9.5%; right: 9.5%; top: 21%; bottom: 16%; padding: 0 !important; border: 0 !important; box-shadow: none !important;
+  background: radial-gradient(ellipse at center, rgba(26,5,8,.92), rgba(10,2,3,.96)) !important; border-radius: 14px; grid-template-rows: repeat(9, 1fr); gap: 3px 6px !important; align-items: center; }
+.btv--cartel .btv-marco .btv-tablero span { height: 90% !important; width: auto; aspect-ratio: 1; font-size: 21px !important; }
+.btv--cartel .btv-der { gap: 14px !important; }
+/* prize and start / end signs */
+.btv-premio-cartel { width: 1250px; margin-top: 10px; filter: drop-shadow(0 14px 30px rgba(0,0,0,.6)); animation: btv-cartel-entra .6s cubic-bezier(.3,1.5,.5,1) both; }
+@keyframes btv-cartel-entra { from { transform: scale(.4); opacity: 0; } to { transform: none; opacity: 1; } }
+.btv--cartel .btv-premio-canto { position: relative; z-index: 4; font-size: 54px !important; }
+.btv--cartel .btv-premio > *:not(.btv-arco) { position: relative; z-index: 4; }
+.btv-inicio-cartel { width: 980px; position: relative; z-index: 4; filter: drop-shadow(0 14px 30px rgba(0,0,0,.6)); }
+.btv--cartel .btv-inicio > *:not(.btv-arco):not(.btv-demo) { position: relative; z-index: 4; }
+.btv--cartel .btv-inicio img[src*='logo'] { display: none; }
+.btv-final-cartel { width: 720px; position: relative; z-index: 4; }
+.btv--cartel .btv-final > *:not(.btv-arco) { position: relative; z-index: 4; }
+.btv--cartel .btv-final h1 { font-size: 64px !important; }
+.btv--cartel .btv-final, .btv--cartel .btv-inicio { padding-top: 150px; }
+.btv--azul .btv-inicio-cartel, .btv--azul .btv-final-cartel, .btv--azul .btv-premio-cartel { display: none; }
+/* fixes: the old ".btv-inicio img { height: 190px }" (logo) was squashing the arch and the sign */
+.btv-inicio .btv-arco, .btv-final .btv-arco, .btv-premio .btv-arco { height: 100% !important; width: 100% !important; }
+.btv-inicio .btv-inicio-cartel, .btv-final .btv-final-cartel { height: auto !important; }
+/* board: use the frame's real interior (measured: 7% sides, 18% top, 13% bottom) */
+.btv--cartel .btv-marco { width: 820px; }
+.btv--cartel .btv-marco .btv-tablero { left: 8% !important; right: 8% !important; top: 19.5% !important; bottom: 14% !important; gap: 4px 6px !important; }
+.btv--cartel .btv-marco .btv-tablero span { height: 94% !important; font-size: 24px !important; }
+.btv--cartel .btv-contadores > div { padding: 8px 10px !important; }
+.btv--cartel .btv-contadores b { font-size: 48px !important; }
+
+/* ════════ size pass (Pacha: everything too small, empty sides, low contrast) ════════ */
+.btv--cartel .btv-juego { grid-template-columns: 860px 1fr !important; grid-template-rows: 118px 1fr !important; gap: 0 28px !important; padding: 0 36px 20px !important; }
+/* bigger cage (CSS zoom changes layout size too; the canvas draws at 2x so it stays sharp) */
+.btv--cartel .btv-izq { position: relative; justify-content: flex-start !important; padding-top: 6px; }
+.btv--cartel .btv-izq .bolillero { zoom: 1.27; }
+/* the big ball sits next to the tray, where the ball comes out */
+.btv--cartel .btv-izq .btv-actual { position: absolute; right: -6px; bottom: 26px; width: 250px; height: 250px; margin: 0; }
+/* wider board in the frame */
+.btv--cartel .btv-der { justify-content: flex-start !important; padding-top: 6px; gap: 12px !important; }
+.btv--cartel .btv-marco { width: 930px !important; }
+.btv--cartel .btv-marco .btv-tablero span { font-size: 28px !important; }
+/* contrast */
+.btv--cartel .btv-tablero span { color: #f6dfc0 !important; background: radial-gradient(circle at 40% 35%, #5a2418, #2a0c0a 72%) !important; border: 1px solid rgba(255,214,150,.35) !important; text-shadow: 0 1px 2px rgba(0,0,0,.8); }
+.btv--cartel .btv-tablero span.on { color: #2a1203 !important; text-shadow: none; }
+.btv--cartel .btv-marco .btv-tablero { background: rgba(8,1,2,.94) !important; }
+.btv--cartel .btv-ultimas { height: 100px !important; }
+.btv--cartel .btv-ultimas-tit b { font-size: 32px !important; }
+.btv--cartel .btv-ultimas-tit span { font-size: 18px !important; color: #fff3d6 !important; }
+.btv--cartel .btv-contadores b { font-size: 50px !important; color: #ffe08a !important; }
+.btv--cartel .btv-contadores small { font-size: 19px !important; color: #fff3d6 !important; }
+.btv--cartel .btv-cab-cartel img { height: 116px; }
+.btv--cartel .btv-cab-premios span { font-size: 28px !important; }
+/* fit: counters were cut at the bottom; the big ball goes top-right of the cage (empty area), not over the base */
+.btv--cartel .btv-marco { width: 870px !important; }
+.btv--cartel .btv-contadores > div { padding: 6px 10px !important; }
+.btv--cartel .btv-contadores b { font-size: 44px !important; line-height: 1.05; }
+.btv--cartel .btv-izq .bolillero { zoom: 1.2; margin-right: 190px; }
+.btv--cartel .btv-izq .btv-actual { top: 40px; bottom: auto; right: 0; width: 250px; height: 250px; }
+.btv-premio-lista { display: flex; flex-direction: column; gap: 6px; font-size: 38px; }
+/* one single sign with the Jackpoints logo in the header (Pacha): centred, the prizes on the right */
+.btv--cartel .btv-cab { justify-content: space-between; }
+.btv--cartel .btv-cab-cartel img { height: 120px; }
+/* header: the logo sign centred, prizes on the right */
+.btv--cartel .btv-cab { display: grid !important; grid-template-columns: 1fr auto 1fr; align-items: center; }
+.btv--cartel .btv-cab-cartel { grid-column: 2; }
+.btv--cartel .btv-cab-premios { grid-column: 3; justify-self: end; }
+.btv--cartel .btv-cab-cartel img { height: 124px; }
+/* bigger cage on the left of its column; the drawn ball in the free space on its right */
+.btv--cartel .btv-izq { align-items: flex-start !important; }
+.btv--cartel .btv-izq .bolillero { zoom: 1.32; margin-right: 0; margin-left: -20px; }
+.btv--cartel .btv-izq .btv-actual { top: 24px; right: 0; }
+/* prize screen content below the arch valance */
+.btv--cartel .btv-premio { padding-top: 170px !important; justify-content: flex-start !important; }
