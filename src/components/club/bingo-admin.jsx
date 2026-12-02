@@ -3,7 +3,7 @@
 import { useState, useEffect } from 'react'
 import {
   adminBingoConfig, adminBingoSetConfig, adminBingoEdiciones, adminBingoEdicion,
-  adminBingoCrearEdicion, adminBingoEditarEdicion, adminBingoSellar, adminBingoCrearEnsayo, adminBingoBorrarEnsayo, adminBingoGanadores, adminBingoGanador,
+  adminBingoCrearEdicion, adminBingoEditarEdicion, adminBingoSellar, adminBingoCrearEnsayo, adminBingoBorrarEnsayo, adminBingoGanadores, adminBingoGanador, adminBingoAcreditarTodos,
 } from '../../api/client'
 import './bingo-admin.css'
 
@@ -115,6 +115,7 @@ const REGLAS = [
   ['pozoBase', 'Pozo: base que pone la sala (puntos)', 0, 10000000],
   ['retornoPct', 'Pozo: % de lo gastado en cartones que vuelve en premios', 0, 100],
   ['lineaPct', 'Pozo: % para la línea (el resto es el bingo)', 0, 100],
+  ['ausentePct', 'Premio: % que cobra el ganador que no está en la sala (el resto va al próximo pozo)', 0, 100],
   ['topeCompraDia', 'Compra con puntos: tope por día', 0, 50],
   ['topeCompraEdicion', 'Compra con puntos: tope por edición', 0, 500],
   ['tamanoSerie', 'Cartones por serie (múltiplo de 6)', 60, 12000],
@@ -190,15 +191,21 @@ function Ensayos({ token, toast, ensayos, onCambio }) {
   )
 }
 
-// Winners of a finished draw: confirm who was in the hall (adds the extra), credit the prize
-// (creates the prize to collect at the cashier, superadmin) and mark it paid.
-function Ganadores({ token, toast, drawId }) {
+// Winners of a draw, live during the game: staff marks who is in the hall when the winner is named.
+// In the hall = full prize; not marked = absent (ausentePct%), the rest goes to the next pool.
+// Prizes are credited on their own 15 min after the end, or now with "Acreditar ahora".
+function Ganadores({ token, toast, drawId, enCurso }) {
   const [lista, setLista] = useState(null)
   const [ocupado, setOcupado] = useState(null)
   async function cargar() {
     try { setLista((await adminBingoGanadores(token, drawId)).ganadores) } catch (err) { toast.show(err.message, 'err') }
   }
-  useEffect(() => { cargar() }, [drawId]) // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => {
+    cargar()
+    if (!enCurso) return
+    const t = setInterval(cargar, 5000)   // winners appear while the game runs
+    return () => clearInterval(t)
+  }, [drawId, enCurso]) // eslint-disable-line react-hooks/exhaustive-deps
   async function accion(g, que, body, confirmar) {
     if (confirmar && !window.confirm(confirmar)) return
     setOcupado(g.id)
@@ -209,30 +216,49 @@ function Ganadores({ token, toast, drawId }) {
     } catch (err) { toast.show(err.message, 'err') }
     finally { setOcupado(null) }
   }
+  async function acreditarTodos() {
+    const sin = lista.filter(g => !g.acreditado && !g.presente).length
+    if (!window.confirm(`¿Acreditar ahora todos los premios?${sin ? ` ${sin} ganador(es) sin marcar en la sala cobran el ${lista[0].ausentePct}%.` : ''}`)) return
+    setOcupado('todos')
+    try { await adminBingoAcreditarTodos(token, drawId); toast.show('Premios acreditados'); await cargar() }
+    catch (err) { toast.show(err.message, 'err') }
+    finally { setOcupado(null) }
+  }
   if (!lista) return <p className="ca__cargando">Cargando ganadores…</p>
-  if (!lista.length) return <p className="bga__ayuda">Sin ganadores.</p>
+  if (!lista.length) return enCurso ? <p className="bga__ayuda">Todavía no hay ganadores. Cuando salgan aparecen acá para marcar si están en la sala.</p> : <p className="bga__ayuda">Sin ganadores.</p>
+  const sim = lista[0].sim
+  const pendientes = lista.filter(g => !g.acreditado).length
+  const hora = lista[0].seAcreditaEn ? new Date(lista[0].seAcreditaEn).toLocaleTimeString('es-AR', { hour: '2-digit', minute: '2-digit' }) : null
   return (
     <div className="bga__gan">
-      <div className="bga__lbl" style={{ marginTop: 12 }}>Ganadores{lista[0].sim ? ' (ensayo: no se acredita nada)' : ' · los puntos se acreditan solos al terminar'}</div>
-      {lista.map(g => {
-        const total = g.monto + (g.acreditado ? g.bonus : g.presente ? g.extra : 0)
-        return (
-          <div key={g.id} className="bga__gan-fila">
-            <div className="bga__gan-quien">
-              <b>{g.premio === 'linea' ? 'LÍNEA' : 'BINGO'}</b> {g.nombre}{g.dni ? ` · DNI ${g.dni}` : ''}
-              <small>Cartón {g.serie}-{String(g.numero).padStart(4, '0')} · {enPuntos(total)}{g.presenteSenal ? ' · vino a la sala ese día' : ''}</small>
-            </div>
-            <label className="bga__gan-check">
-              <input type="checkbox" checked={!!g.presente} disabled={!!g.acreditado || g.sim || ocupado === g.id || !g.extra}
-                onChange={ev => accion(g, 'presente', { presente: ev.target.checked })} />
-              En la sala {g.extra ? `(+${enPuntos(g.extra)})` : '(sin extra)'}
-            </label>
-            {g.acreditado ? <span className="bga__pill bga__pill--ok">Acreditado</span>
-              : <button className="ca__btn ca__btn--ok" disabled={g.sim || ocupado === g.id}
-                  onClick={() => accion(g, 'acreditar', null, `¿Acreditar ${enPuntos(total)} a ${g.nombre}? Se suman a su cuenta de Jackpoints.`)}>Acreditar</button>}
+      <div className="bga__lbl" style={{ marginTop: 12 }}>Ganadores{sim ? ' (ensayo: no se acredita nada)' : ''}</div>
+      {!sim && pendientes > 0 && (
+        <p className="bga__ayuda">
+          Cuando se nombra al ganador, marcá si está en la sala: cobra el premio entero. Si no se marca, cobra el {lista[0].ausentePct}% y el resto va al pozo del próximo bingo.
+          {' '}{hora ? <>Se acreditan solos a las <b>{hora}</b>.</> : 'Se acreditan solos 15 minutos después de terminar.'}
+        </p>
+      )}
+      {lista.map(g => (
+        <div key={g.id} className="bga__gan-fila">
+          <div className="bga__gan-quien">
+            <b>{g.premio === 'linea' ? 'LÍNEA' : 'BINGO'}</b> {g.nombre}{g.dni ? ` · DNI ${g.dni}` : ''}
+            <small>Cartón {g.serie}-{String(g.numero).padStart(4, '0')} · cobra {enPuntos(g.cobra)}{g.cobra < g.monto ? ` de ${enPuntos(g.monto)}` : ''}{g.checkinHoy && !g.acreditado ? ' · hizo check-in hoy' : ''}</small>
           </div>
-        )
-      })}
+          <label className="bga__gan-check">
+            <input type="checkbox" checked={!!g.presente} disabled={!!g.acreditado || sim || ocupado === g.id}
+              onChange={ev => accion(g, 'presente', { presente: ev.target.checked })} />
+            Está en la sala
+          </label>
+          {g.acreditado ? <span className="bga__pill bga__pill--ok">Acreditado</span>
+            : g.terminada && <button className="ca__btn" disabled={sim || ocupado === g.id}
+                onClick={() => accion(g, 'acreditar', null, `¿Acreditar ${enPuntos(g.cobra)} a ${g.nombre}${g.presente ? '' : ` (no está marcado en la sala: ${g.ausentePct}%)`}? Se suman a su cuenta de Jackpoints.`)}>Acreditar</button>}
+        </div>
+      ))}
+      {!sim && pendientes > 0 && lista[0].terminada && (
+        <div className="bga__fila" style={{ marginTop: 10 }}>
+          <button className="ca__btn ca__btn--ok" disabled={ocupado === 'todos'} onClick={acreditarTodos}>Acreditar ahora</button>
+        </div>
+      )}
     </div>
   )
 }
@@ -293,8 +319,6 @@ function FormEdicion({ token, toast, form, setForm, onListo }) {
         {campo('cutoffAt', 'Cierre de cartones (vacío = 30 min antes)', { type: 'datetime-local' })}
         {campo('opensAt', 'Desde (vacío = donde cerró la anterior)', { type: 'datetime-local' })}
         {campo('ballSeconds', 'Segundos por bolilla', { type: 'number', min: 6, max: 60 })}
-        {campo('bonusPresenceLine', 'Extra si vino a la sala ese día: línea (puntos)', { type: 'number', step: 1000, min: 0 })}
-        {campo('bonusPresenceBingo', 'Extra si vino a la sala ese día: bingo (puntos)', { type: 'number', step: 1000, min: 0 })}
         {campo('maxCardsPerMember', 'Tope de cartones por socio (vacío = sin tope)', { type: 'number', min: 1 })}
         <label className="bga__campo">
           <span className="bga__lbl">Si cantan dos a la vez</span>
@@ -347,7 +371,7 @@ function DetalleEdicion({ token, toast, id, onEditar, onCambio }) {
         <li>Recibe cartones desde {fechaTxt(e.opens_at)} hasta {fechaTxt(e.cutoff_at)}</li>
         <li>Cantada: {fechaTxt(e.draw_at)} · {e.ball_seconds} s por bolilla</li>
         <li>Empates: {e.tie_mode === 'split' ? 'se divide el premio' : 'cada uno cobra entero'} · Tope: {e.max_cards_per_member || 'sin tope'}</li>
-        <li>Extra si vino a la sala ese día: línea {enPuntos(e.bonus_presence_line)} · bingo {enPuntos(e.bonus_presence_bingo)}</li>
+        <li>Ganador que no está en la sala: cobra el {e.absent_pct}% (el resto va al próximo pozo){e.carry_in > 0 ? ` · este pozo trae ${enPuntos(e.carry_in)} acumulados` : ''}</li>
         {(t.prueba > 0 || t.anulados > 0) && <li>Cartones de prueba: {t.prueba} · anulados: {t.anulados} (no participan)</li>}
         {(d.series || []).filter(x => !x.is_test).map(x => (
           <li key={x.serie_no}>Serie {x.serie_no}: entregados {x.entregados} de {x.size} · huella <code title={x.series_hash}>{x.series_hash.slice(0, 16)}…</code></li>
@@ -366,7 +390,7 @@ function DetalleEdicion({ token, toast, id, onEditar, onCambio }) {
           {d.draw.status === 'finished' && <a className="ca__btn" href={`/acta-bingo/${e.id}`} target="_blank" rel="noopener noreferrer">Acta pública</a>}
         </div>
       )}
-      {d.draw?.status === 'finished' && <Ganadores token={token} toast={toast} drawId={d.draw.id} />}
+      {d.draw && d.draw.status !== 'committed' && <Ganadores token={token} toast={toast} drawId={d.draw.id} enCurso={d.draw.status !== 'finished'} />}
       {e.status === 'open' && (
         <div className="bga__fila" style={{ marginTop: 14 }}>
           <button className="ca__btn" onClick={() => onEditar(e)}>Editar</button>

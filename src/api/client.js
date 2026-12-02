@@ -869,5 +869,8 @@ export const adminBingoGanadores = (token, drawId) =>
   api(`/api/admin/bingo/draw/${drawId}/ganadores`, { headers: authHeaders(token) })
 export const adminBingoGanador = (token, winnerId, accion, body) =>
   api(`/api/admin/bingo/ganador/${winnerId}/${accion}`, { method: 'POST', headers: authHeaders(token), body: JSON.stringify(body || {}) })
+// credits every pending prize now (otherwise it happens on its own 15 min after the end)
+export const adminBingoAcreditarTodos = (token, drawId) =>
+  api(`/api/admin/bingo/draw/${drawId}/acreditar`, { method: 'POST', headers: authHeaders(token), body: '{}' })
 // public record of a finished draw
 export const bingoActa = (id) => api(`/api/bingo/acta/${encodeURIComponent(id)}`)

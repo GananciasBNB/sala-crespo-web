@@ -177,7 +177,7 @@ export default function BingoMovil() {
           <div><small>LÍNEA</small><b>{pesos(e.premioLinea)}</b><small>en puntos</small></div>
           <div><small>BINGO</small><b>{pesos(e.premioBingo)}</b><small>en puntos</small></div>
         </div>
-        <p className="bm-extra">El pozo crece con cada cartón comprado y se fija al cerrar los cartones.{(e.extraLinea > 0 || e.extraBingo > 0) ? ' Si viniste a la sala ese día, ganás un extra.' : ''}</p>
+        <p className="bm-extra">El pozo crece con cada cartón comprado y se fija al cerrar los cartones. Si estás en la sala cuando ganás, cobrás el premio entero; si no, el {e.ausentePct ?? 50}%.</p>
       </section>
 
       {e.recibe && datos.faltan != null && (

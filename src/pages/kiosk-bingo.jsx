@@ -132,7 +132,7 @@ export function MisCartones({ info, nuevo, saldo, comprando, onComprar, onPedirQ
         <p className="bingo-regla">
           {f && <>Se juega el <b>{f.dia} a las {f.hora}</b> en las pantallas de la sala · </>}
           Pozo <b>{enPuntos(e.premioLinea + e.premioBingo)}</b> · línea <b>{pesos(e.premioLinea)}</b> · bingo <b>{pesos(e.premioBingo)}</b> · crece con cada cartón comprado
-          {(e.extraLinea > 0 || e.extraBingo > 0) && <> · si estás en la sala cuando ganás, <b>cobrás un extra</b></>}
+          {' · '}si estás en la sala cuando ganás, <b>cobrás el premio entero</b> (si no, el {e.ausentePct ?? 50}%)
         </p>
 
         {qr ? (
