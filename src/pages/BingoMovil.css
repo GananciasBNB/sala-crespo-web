@@ -46,3 +46,64 @@
 .bm-info p { margin: 6px 0 0; font-size: 15px; line-height: 1.45; }
 .bm-info .bm-tip { font-size: 13px; color: #b9c6dc; }
 .bm-pie { font-size: 12px; text-align: center; color: #8d9ab3; padding: 0 10px; }
+
+/* ════════ hall look (same as the TV): wine red + gold ════════ */
+.bm { background: #1a0508 url('/bingo/arte/fondo.webp') center top / cover fixed !important; }
+.bm-panel { background: linear-gradient(170deg, rgba(44,11,16,.92), rgba(18,4,8,.94)) !important; border-color: rgba(217,181,85,.6) !important; }
+.bm-cantada { border-color: #e8c35a !important; }
+.bm-kick { color: #ffd75a !important; }
+.bm-lbl, .bm-cuando, .bm-extra, .bm-txt { color: #f3e3c4 !important; }
+.bm-progreso { border-color: rgba(232,195,90,.5) !important; }
+.bm-pips i { border-color: #e8c35a !important; }
+.bm-cartel { width: min(100%, 440px); align-self: center; filter: drop-shadow(0 8px 14px rgba(0,0,0,.6)); }
+.bm-demo-btn { align-self: center; border: 0; border-radius: 999px; padding: 12px 22px; font-family: 'Oswald', var(--font-body); font-size: 17px; letter-spacing: 1px;
+  color: #1a1206; background: linear-gradient(180deg, #fff1b8, #ffd75a 45%, #c9a84c); box-shadow: 0 6px 20px rgba(255,215,90,.35); cursor: pointer; }
+
+/* ════════ live draw on the phone ════════ */
+.bm--vivo { gap: 10px; padding-top: 10px; }
+.cm { display: flex; flex-direction: column; gap: 12px; }
+.cm-cab { position: sticky; top: 0; z-index: 5; padding: 10px 12px 12px; border-radius: 0 0 18px 18px; margin: 0 -14px;
+  background: linear-gradient(180deg, rgba(26,5,8,.98), rgba(26,5,8,.94)); border-bottom: 2px solid #d9b555; box-shadow: 0 10px 24px rgba(0,0,0,.55); }
+.cm-envivo { display: inline-flex; align-items: center; gap: 6px; font-size: 12px; font-weight: 700; letter-spacing: 2px; color: #ff6b6b; }
+.cm-envivo i { width: 9px; height: 9px; border-radius: 50%; background: #ff3b3b; box-shadow: 0 0 8px #ff3b3b; animation: cm-late 1.2s ease-in-out infinite; }
+@keyframes cm-late { 50% { opacity: .3; } }
+.cm-actual { display: flex; align-items: center; gap: 14px; margin-top: 6px; }
+.cm-actual-txt { display: flex; flex-direction: column; }
+.cm-actual-txt b { font-family: 'Oswald', var(--font-body); font-size: 26px; color: #ffd75a; }
+.cm-actual-txt span { font-size: 14px; color: #f3e3c4; }
+.cm-espera { font-family: 'Oswald', var(--font-body); font-size: 18px; color: #f3e3c4; padding: 18px 0; }
+.cm-bola { width: 84px; height: 84px; border-radius: 50%; flex-shrink: 0; display: flex; align-items: center; justify-content: center;
+  background: radial-gradient(circle at 34% 28%, #fff 0 16%, var(--c) 55%, #2a0a0a 120%); box-shadow: 0 8px 16px rgba(0,0,0,.5); animation: cm-sale .5s cubic-bezier(.3,1.5,.5,1) both; }
+.cm-bola b { width: 62%; height: 62%; border-radius: 50%; background: #fff; display: flex; align-items: center; justify-content: center;
+  font-family: 'Oswald', var(--font-body); font-size: 30px; color: #0b1526; }
+.cm-bola--chica { width: 38px; height: 38px; animation: none; box-shadow: 0 3px 6px rgba(0,0,0,.5); }
+.cm-bola--chica b { font-size: 14px; }
+@keyframes cm-sale { from { transform: scale(.2) translateY(-30px); opacity: 0; } to { transform: none; opacity: 1; } }
+.cm-ultimas { display: flex; gap: 6px; margin-top: 8px; }
+.cm-premios { margin-top: 8px; display: flex; flex-direction: column; gap: 4px; font-size: 13px; color: #f3e3c4; }
+.cm-premios b { font-family: 'Oswald', var(--font-body); color: #ffd75a; letter-spacing: 1px; margin-right: 4px; }
+.cm-cartones { display: flex; flex-direction: column; gap: 14px; }
+.cm-carton { position: relative; }
+.cm-carton--mejor .bcarton { box-shadow: 0 0 0 3px #ffd75a, 0 0 22px rgba(255,215,90,.55); }
+.cm-carton .bcarton-n { font-size: clamp(14px, 4.6vw, 22px); }
+.cm-carton .bcarton-n--marca { background: #b3122b !important; color: #fff !important; box-shadow: inset 0 0 0 2px #ffd75a !important; }
+.cm-badge { position: absolute; top: -9px; right: 10px; z-index: 1; font-size: 12px; font-weight: 800; letter-spacing: 1px; padding: 3px 10px; border-radius: 999px; }
+.cm-badge--oro { background: #ffd75a; color: #1a1206; box-shadow: 0 0 14px rgba(255,215,90,.8); }
+.cm-badge--fuego { background: #ff6a3d; color: #fff; animation: cm-late 1s ease-in-out infinite; }
+.cm-badge--tibio { background: rgba(255,160,90,.9); color: #1a1206; }
+/* celebration */
+.cm-festejo { position: fixed; inset: 0; z-index: 20; display: flex; align-items: center; justify-content: center; padding: 20px; background: rgba(10,2,4,.82); }
+.cm-festejo-caja { position: relative; z-index: 1; max-width: 360px; width: 100%; text-align: center; display: flex; flex-direction: column; gap: 8px; padding: 22px 18px; border-radius: 22px;
+  background: linear-gradient(180deg, #7a1022, #3a0712); border: 3px solid #ffd75a; box-shadow: 0 0 40px rgba(255,215,90,.5); animation: cm-sale .6s cubic-bezier(.3,1.5,.5,1) both; }
+.cm-festejo-caja small { font-size: 16px; color: #fff3c4; }
+.cm-festejo-caja b { font-family: 'Oswald', var(--font-body); font-size: 34px; line-height: 1.1; color: #ffd75a; text-shadow: 0 2px 0 #3d2604; }
+.cm-festejo-caja span { font-size: 16px; color: #fff; }
+.cm-festejo-caja em { font-style: normal; font-family: 'Oswald', var(--font-body); color: #ffd75a; font-size: 22px; }
+.cm-festejo-caja p { margin: 4px 0; font-size: 14px; color: #f3e3c4; }
+.cm-festejo-caja button { align-self: center; margin-top: 6px; border: 0; border-radius: 999px; padding: 10px 22px; font-weight: 700; color: #1a1206; background: #ffd75a; cursor: pointer; }
+.cm-confeti { position: absolute; inset: 0; overflow: hidden; pointer-events: none; }
+.cm-confeti i { position: absolute; top: -20px; left: calc(var(--i) * 3.6%); width: 9px; height: 14px; border-radius: 2px;
+  background: hsl(calc(var(--i) * 47) 90% 60%); animation: cm-cae 2.6s calc(var(--i) * -0.09s) linear infinite; }
+@keyframes cm-cae { to { transform: translateY(110vh) rotate(720deg); } }
+/* the drawn ball never starts invisible (a paused animation in a background tab left it tiny) */
+@keyframes cm-sale { from { transform: scale(.75); } 60% { transform: scale(1.08); } to { transform: none; } }

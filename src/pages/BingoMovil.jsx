@@ -1,12 +1,15 @@
 // /mis-cartones/:token — the member's bingo cards on their phone (opened from the kiosk QR).
 // Read-only: the token in the link is the only key; it shows no DNI and no points.
 // Before the draw: countdown, prizes, visits toward the next card and every card (newest first).
-// The live draw (balls marking themselves, cards sorted by how close they are) arrives in step 8.
+// During the draw (step 8): live balls, cards marking themselves and sorted by how close they are
+// (components/bingo/cantada-movil.jsx, feed in lib/bingo-vivo.js). The demo has a "watch it live" button.
 // /mis-cartones/demo-KEY shows sample cards so the team can try it on a phone (not public yet).
 import { useEffect, useState } from 'react'
 import { useParams } from 'react-router-dom'
 import { bingoCelular } from '../api/client'
 import { CartonBingo } from '../components/bingo/carton-bingo'
+import CantadaMovil from '../components/bingo/cantada-movil'
+import { useVivoReal, useVivoDemo } from '../lib/bingo-vivo'
 import { fechaCantada, pesos, generarCartonDemo, BINGO_DEMO_KEY } from '../lib/bingo'
 import './BingoMovil.css'
 
@@ -56,6 +59,12 @@ export default function BingoMovil() {
   const { token } = useParams()
   const [datos, setDatos] = useState(null)
   const [error, setError] = useState('')
+  const [demoEnVivo, setDemoEnVivo] = useState(false)
+  const esDemo = token === `demo-${BINGO_DEMO_KEY}`
+  const vivoReal = useVivoReal({ edicionId: datos?.edicion?.id, drawAt: datos?.edicion?.drawAt, habilitado: !esDemo && !!datos?.activo })
+  const vivoDemo = useVivoDemo({ cartones: datos?.cartones || [], nombre: datos?.nombre, encendido: esDemo && demoEnVivo,
+    premioLinea: datos?.edicion?.premioLinea, premioBingo: datos?.edicion?.premioBingo })
+  const vivo = esDemo ? vivoDemo : vivoReal
 
   // the link must not leak to other sites through the Referer header
   useEffect(() => {
@@ -93,6 +102,16 @@ export default function BingoMovil() {
   const f = fechaCantada(e.drawAt)
   const cartones = datos.cartones || []
   const llenas = e.visitasPorCarton && datos.faltan != null ? e.visitasPorCarton - datos.faltan : 0
+  if (vivo?.activo) {
+    return (
+      <div className="bm bm--vivo">
+        {(datos.prueba || datos.demo) && <div className="bm-prueba">{datos.demo ? 'DEMO · datos de ejemplo' : 'MODO PRUEBA'}</div>}
+        <img className="bm-cartel" src="/bingo/arte/cartel.webp" alt={e.nombre || 'Bingo Jackpoints'} />
+        <CantadaMovil cartones={cartones} vivo={vivo} nombre={datos.nombre} />
+        {vivo.demo && vivo.status === 'finished' && <button type="button" className="bm-demo-btn" onClick={() => setDemoEnVivo(false)}>VOLVER A MIS CARTONES</button>}
+      </div>
+    )
+  }
   return (
     <div className="bm">
       {(datos.prueba || datos.demo) && <div className="bm-prueba">{datos.demo ? 'DEMO · datos de ejemplo' : 'MODO PRUEBA'}</div>}
@@ -101,6 +120,8 @@ export default function BingoMovil() {
         <div className="bm-kick">{(e.nombre || 'Bingo Jackpoints').toUpperCase()}</div>
         <h1 className="bm-tit">Hola, {datos.nombre}</h1>
       </header>
+
+      {esDemo && <button type="button" className="bm-demo-btn" onClick={() => setDemoEnVivo(true)}>▶ VER LA CANTADA EN VIVO (DEMO)</button>}
 
       <section className="bm-panel bm-cantada">
         <div className="bm-lbl">La cantada empieza en</div>
