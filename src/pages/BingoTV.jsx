@@ -19,6 +19,15 @@ const PARAMS = new URLSearchParams(window.location.search)
 const DEMO = PARAMS.get('demo') === BINGO_DEMO_KEY
 const DRAW_ID = Number(PARAMS.get('draw')) || null
 const PROPUESTAS = DEMO && PARAMS.has('propuestas')   // compare machine designs side by side
+// Display font for titles and labels (numbers keep Oswald). Options to compare with ?fuente=a|b|c
+const FUENTES = { a: 'Cinzel+Decorative:wght@700;900', b: 'Bungee', c: 'Righteous' }
+const FUENTE = FUENTES[PARAMS.get('fuente')] ? PARAMS.get('fuente') : 'a'
+if (typeof document !== 'undefined' && !document.getElementById('btv-fuentes')) {
+  const l = document.createElement('link')
+  l.id = 'btv-fuentes'; l.rel = 'stylesheet'
+  l.href = `https://fonts.googleapis.com/css2?family=${Object.values(FUENTES).join('&family=')}&display=swap`
+  document.head.appendChild(l)
+}
 const REVELA_MS = 2500
 const SALIDA_MS = 1100   // the ball sinks and drops down the tube (components/bingo/bolillero.jsx): then it is called out
 const dormir = ms => new Promise(r => setTimeout(r, ms))
@@ -261,7 +270,7 @@ export default function BingoTV() {
 
   if (PROPUESTAS) {
     return (
-      <div className="btv">
+      <div className={`btv btv--fuente-${FUENTE}`}>
         <div className="btv-escenario" style={{ transform: `translate(-50%, -50%) scale(${escala})` }}><PropuestasBolillero /></div>
       </div>
     )
@@ -279,7 +288,7 @@ export default function BingoTV() {
   const ultima = d?.bolillas[d.bolillas.length - 1]
   const premioActual = d?.status === 'paused_line' ? 'linea' : d?.status === 'paused_bingo' ? 'bingo' : null
   return (
-    <div className="btv">
+    <div className={`btv btv--fuente-${FUENTE}`}>
       <div className="btv-escenario" style={{ transform: `translate(-50%, -50%) scale(${escala})` }}>
         {!st ? <div className="btv-cargando">{error || 'Cargando la cantada…'}</div> : !corriendo || d.status === 'committed' ? (
           d.status === 'finished' ? <Final st={st} /> : (
@@ -324,11 +333,17 @@ export default function BingoTV() {
             </div>
             <div className="btv-der">
               <div className="btv-ultimas">
-                <small>Últimas bolillas</small>
+                <div className="btv-ultimas-tit"><b>ÚLTIMAS</b><span>BOLILLAS</span></div>
                 <div>
-                  {d.bolillas.length < 2
-                    ? <span className="btv-ultimas-vacio">Acá van apareciendo las bolillas anteriores</span>
-                    : d.bolillas.slice(-9, -1).reverse().map((n, i) => <div key={n} className={i === 0 ? 'btv-ultima-1' : ''}><Bolilla n={n} chica /></div>)}
+                  {/* the ball just drawn joins the strip as soon as it lands (Pacha: it used to wait for the next ball) */}
+                  {d.bolillas.length < 1
+                    ? <span className="btv-ultimas-vacio">Acá van apareciendo las bolillas que salen</span>
+                    : d.bolillas.slice(-8).reverse().map((n, i) => (
+                      <div key={n} className={`btv-ultima${i === 0 ? ' btv-ultima-1' : ''}`}>
+                        <Bolilla n={n} chica />
+                        {i === 0 && <small>ÚLTIMA</small>}
+                      </div>
+                    ))}
                 </div>
               </div>
               <Tablero bolillas={d.bolillas} />

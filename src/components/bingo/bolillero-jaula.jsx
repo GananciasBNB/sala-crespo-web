@@ -245,7 +245,6 @@ export default function BolilleroJaula({ bolillas, girando }) {
     const dibujar = ahora => {
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0)
       ctx.clearRect(0, 0, W, H)
-      if (potencia > 0.03) ctx.translate((Math.random() - 0.5) * 2 * potencia, (Math.random() - 0.5) * 1.6 * potencia)
       // soft warm glow behind the cage
       const halo = ctx.createRadialGradient(CX, CY, RC * 0.5, CX, CY, RC * 1.45)
       halo.addColorStop(0, `rgba(255,215,90,${0.12 + 0.15 * potencia})`); halo.addColorStop(1, 'rgba(255,215,90,0)')

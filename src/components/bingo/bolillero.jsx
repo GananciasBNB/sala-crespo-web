@@ -253,9 +253,7 @@ export default function Bolillero({ bolillas, girando, estilo = 'clasico' }) {
       const saliendo = ks >= 0 && ks <= 1.15
       const foco = saliendo ? Math.min(1, ks / 0.2) * Math.min(1, (1.15 - ks) / 0.25) : 0   // staging: dim the rest
       const flashCompuerta = Math.max(0, 1 - Math.abs(ks - 0.5) / 0.08)
-      // the whole machine trembles while blowing
-      if (potencia > 0.02) ctx.translate((Math.random() - 0.5) * 2.4 * potencia, (Math.random() - 0.5) * 2 * potencia)
-
+      
       // halo behind the machine, breathing (stronger while blowing)
       const pulso = 0.5 + 0.5 * Math.sin(ahora / 800)
       const halo = ctx.createRadialGradient(CX, CY, R * 0.9, CX, CY, R + 46)

@@ -189,3 +189,41 @@
 .prop-txt span { font-size: 20px; color: #cfd8e8; }
 .prop-grilla { align-items: center; }
 .prop-celda { padding: 30px 8px 26px; }
+/* last balls title: horizontal and readable (the vertical text did not read on the TV) */
+.btv-ultimas { height: 112px !important; gap: 22px !important; padding: 0 22px !important; }
+.btv-ultimas-tit { display: flex; flex-direction: column; align-items: flex-start; justify-content: center; flex-shrink: 0; padding-right: 22px;
+  border-right: 2px solid rgba(240,210,117,.35); line-height: 1; }
+.btv-ultimas-tit b { font-family: 'Oswald', var(--font-body); font-size: 30px; letter-spacing: 4px; color: #ffd75a; }
+.btv-ultimas-tit span { font-family: 'Oswald', var(--font-body); font-size: 18px; letter-spacing: 6px; color: #cfd8e8; margin-top: 6px; }
+.btv-ultima { position: relative; display: flex; flex-direction: column; align-items: center; }
+.btv-ultima small { position: absolute; bottom: -18px; font-size: 12px; letter-spacing: 2px; color: #ffd75a; white-space: nowrap; }
+.btv-ultimas-vacio { font-size: 22px !important; color: #9fb0cc !important; }
+.btv-tablero span { height: 60px !important; }
+/* the newest ball pops into the strip right when it lands on screen */
+.btv-ultima-1 { animation: btv-ultima-entra .45s 1.15s cubic-bezier(.3,1.6,.5,1) both; }
+@keyframes btv-ultima-entra { from { transform: scale(0); opacity: 0; } to { transform: none; opacity: 1; } }
+/* the latest ball stands out inside the strip: pulsing gold glow and a badge */
+.btv-ultimas .btv-ultima-1 .btv-bola--chica { box-shadow: 0 0 0 4px #ffd75a, 0 0 26px rgba(255,215,90,.75) !important; animation: btv-ultima-brilla 1.4s 1.6s ease-in-out infinite !important; }
+@keyframes btv-ultima-brilla { 50% { box-shadow: 0 0 0 4px #ffd75a, 0 0 44px rgba(255,215,90,1); } }
+.btv-ultima-1 small { bottom: -20px !important; padding: 1px 8px; border-radius: 999px; background: #ffd75a; color: #1a1206 !important; font-weight: 700; }
+.btv-ultima-1 { margin-right: 10px; }
+.btv-ultimas > .btv-ultimas-tit { flex: 0 0 auto !important; }
+
+/* ── typography pass: titles and labels in a display font with gold, numbers stay in Oswald ── */
+.btv--fuente-a { --btv-fuente: 'Cinzel Decorative', 'Playfair Display', serif; --btv-peso: 900; --btv-esp: 2px; }
+.btv--fuente-b { --btv-fuente: 'Bungee', 'Oswald', sans-serif; --btv-peso: 400; --btv-esp: 1px; }
+.btv--fuente-c { --btv-fuente: 'Righteous', 'Oswald', sans-serif; --btv-peso: 400; --btv-esp: 2px; }
+.btv .btv-cab-tit, .btv .btv-cab-premios span, .btv .btv-ultimas-tit b, .btv .btv-ultimas-tit span, .btv .btv-contadores small,
+.btv .btv-premio-canto, .btv .btv-premio-canto b, .btv .btv-premio-tit, .btv .btv-premio-sigue, .btv .btv-inicio h1, .btv .btv-final h1,
+.btv .btv-final h2, .btv .btv-actual-espera, .btv .btv-pausa, .btv .btv-boton, .btv .btv-inicio-datos span, .btv .prop-cab h1 {
+  font-family: var(--btv-fuente) !important; font-weight: var(--btv-peso) !important; letter-spacing: var(--btv-esp) !important; }
+/* gold metallic text with a soft glow on the big titles */
+.btv .btv-cab-tit, .btv .btv-inicio h1, .btv .btv-final h1, .btv .btv-premio-canto b, .btv .btv-premio-tit, .btv .btv-ultimas-tit b, .btv .btv-actual-espera, .btv .btv-pausa {
+  background: linear-gradient(180deg, #fff6d0 0%, #ffd75a 45%, #e0a92a 60%, #fff1b8 100%); -webkit-background-clip: text; background-clip: text;
+  color: transparent !important; -webkit-text-fill-color: transparent; filter: drop-shadow(0 2px 0 rgba(90,60,10,.8)) drop-shadow(0 0 16px rgba(255,215,90,.35)); }
+.btv .btv-cab-tit { font-size: 38px !important; }
+.btv .btv-inicio h1 { font-size: 92px !important; }
+.btv .btv-premio-canto b { font-size: 190px !important; }
+.btv .btv-contadores small { font-size: 18px !important; color: #e8d8a8 !important; }
+.btv .btv-cab-premios span { font-size: 26px !important; }
+.btv .btv-cab-premios span b, .btv .btv-inicio-datos b { font-family: 'Oswald', var(--font-body) !important; letter-spacing: 0 !important; }
