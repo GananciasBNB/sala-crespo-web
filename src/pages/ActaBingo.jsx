@@ -63,6 +63,8 @@ export default function ActaBingo() {
         <div><small>Cartones en juego</small><b>{acta.cartones.toLocaleString('es-AR')}</b></div>
         <div><small>Socios</small><b>{acta.socios}</b></div>
         <div><small>Bolillas cantadas</small><b>{acta.bolillasCantadas}</b></div>
+        {acta.premioLinea != null && <div><small>Pozo línea</small><b>{enPuntos(acta.premioLinea)}</b></div>}
+        {acta.premioBingo != null && <div><small>Pozo bingo</small><b>{enPuntos(acta.premioBingo)}</b></div>}
       </section>
 
       <section className="ab-panel">
