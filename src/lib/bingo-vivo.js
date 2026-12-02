@@ -42,7 +42,7 @@ export function useVivoReal({ edicionId, drawAt, habilitado }) {
 
 const NOMBRES = ['Carlos R.', 'Ana L.', 'Jorge P.', 'Silvia M.', 'Raúl B.', 'Norma C.', 'Hugo D.', 'Graciela F.', 'Oscar V.']
 
-export function useVivoDemo({ cartones, nombre, encendido, segundos = 2.5, premioLinea = 50000, premioBingo = 200000 }) {
+export function useVivoDemo({ cartones, nombre, encendido, segundos = 2.5, premioLinea = 33900, premioBingo = 101850 }) {
   const [vivo, setVivo] = useState(null)
   useEffect(() => {
     if (!encendido || !cartones.length) return

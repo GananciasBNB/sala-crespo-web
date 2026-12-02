@@ -28,7 +28,9 @@ export function generarCartonDemo() {
 
 export const filas = grid => [0, 1, 2].map(r => grid.slice(r * 9, r * 9 + 9))
 export const numeroCarton = n => String(n).padStart(4, '0')
-export const pesos = n => `$${Number(n || 0).toLocaleString('es-AR')}`
+export const pesos = n => '$' + Number(n || 0).toLocaleString('es-AR')
+// bingo prizes are paid in points (1 point = $1) and always said like this
+export const enPuntos = n => `${pesos(n)} en puntos`
 
 const DIAS = ['domingo', 'lunes', 'martes', 'miércoles', 'jueves', 'viernes', 'sábado']
 // "jueves 28/1 a las 21:00" in Argentina time, whatever the device clock zone

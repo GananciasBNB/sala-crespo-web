@@ -20,7 +20,7 @@ export function motorReal(token, drawId) {
   }
 }
 
-export function motorDemo({ cartones = 600, segundos = 12, premioLinea = 50000, premioBingo = 200000 } = {}) {
+export function motorDemo({ cartones = 600, segundos = 12, premioLinea = 33900, premioBingo = 101850 } = {}) {
   const cards = Array.from({ length: cartones }, (_, i) => ({ id: i + 1, serie: 1, numero: i + 1, nombre: NOMBRES[i % NOMBRES.length], grid: generarCartonDemo() }))
   const secuencia = Array.from({ length: 90 }, (_, i) => i + 1)
   for (let i = 89; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [secuencia[i], secuencia[j]] = [secuencia[j], secuencia[i]] }

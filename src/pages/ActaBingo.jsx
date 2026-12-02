@@ -5,7 +5,7 @@
 import { useEffect, useState } from 'react'
 import { useParams } from 'react-router-dom'
 import { bingoActa, API_BASE } from '../api/client'
-import { pesos, numeroCarton } from '../lib/bingo'
+import { enPuntos, numeroCarton } from '../lib/bingo'
 import './ActaBingo.css'
 
 const TZ = 'America/Argentina/Buenos_Aires'
@@ -71,7 +71,7 @@ export default function ActaBingo() {
           <div key={`${g.premio}-${g.serie}-${g.numero}`} className="ab-gan">
             <span className={`ab-tag ab-tag--${g.premio}`}>{g.premio === 'linea' ? 'LÍNEA' : 'BINGO'}</span>
             <span className="ab-gan-quien">{g.nombre}<small>Cartón N° {numeroCarton(g.numero)} · serie {g.serie} · en la bolilla {g.bolilla}</small></span>
-            <b>{pesos(g.monto)}</b>
+            <b>{enPuntos(g.monto)}</b>
           </div>
         ))}
       </section>

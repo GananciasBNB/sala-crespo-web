@@ -8,7 +8,7 @@
 // ?voz=tomi preselects a voice.
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { motorDemo, motorReal } from '../lib/bingo-motor'
-import { BINGO_DEMO_KEY, pesos, numeroCarton, filas } from '../lib/bingo'
+import { BINGO_DEMO_KEY, pesos, enPuntos, numeroCarton, filas } from '../lib/bingo'
 import { CartonBingo } from '../components/bingo/carton-bingo'
 import BolilleroJaula from '../components/bingo/bolillero-jaula'   // Pacha's pick (1/12/2026)
 import PropuestasBolillero from '../components/bingo/propuestas-bolillero'
@@ -157,9 +157,9 @@ function SecuenciaPremio({ premio, ganadores, bolillas, onSeguir, locutor }) {
             {fase === 'ok' && (
               <div className="btv-premio-ok">
                 {ganadores.length === 1
-                  ? <><b>{ganadores[0].nombre}</b> · Serie {ganadores[0].serie} · Cartón N° {numeroCarton(ganadores[0].numero)} · <em>{pesos(ganadores[0].monto)}</em></>
+                  ? <><b>{ganadores[0].nombre}</b> · Serie {ganadores[0].serie} · Cartón N° {numeroCarton(ganadores[0].numero)} · <em>{enPuntos(ganadores[0].monto)}</em></>
                   : <div className="btv-premio-lista">{ganadores.map(g => (
-                      <div key={`${g.serie}-${g.numero}`}><b>{g.nombre}</b> · Cartón N° {numeroCarton(g.numero)} · <em>{pesos(g.monto)}</em></div>
+                      <div key={`${g.serie}-${g.numero}`}><b>{g.nombre}</b> · Cartón N° {numeroCarton(g.numero)} · <em>{enPuntos(g.monto)}</em></div>
                     ))}</div>}
                 {esLinea && <div className="btv-premio-sigue">Continuamos a bingo</div>}
               </div>
@@ -173,7 +173,7 @@ function SecuenciaPremio({ premio, ganadores, bolillas, onSeguir, locutor }) {
 function Final({ st }) {
   const linea = st.ganadores.filter(g => g.premio === 'linea')
   const bingo = st.ganadores.filter(g => g.premio === 'bingo')
-  const fila = (g, i) => <li key={i}><b>{g.nombre}</b><span>Serie {g.serie} · Cartón N° {numeroCarton(g.numero)}</span><em>{pesos(g.monto)}</em></li>
+  const fila = (g, i) => <li key={i}><b>{g.nombre}</b><span>Serie {g.serie} · Cartón N° {numeroCarton(g.numero)}</span><em>{pesos(g.monto)}<small> en puntos</small></em></li>
   return (
     <div className="btv-final">
       <Arco />
@@ -231,7 +231,7 @@ export default function BingoTV() {
 
   useEffect(() => {
     if (!motor) return
-    motor.estado().then(r => { setSt(r); setSegundos(s => s ?? r.draw.segundos) }).catch(err => setError(err.message || 'No se pudo cargar la cantada.'))
+    motor.estado().then(r => { setSt(r); setSegundos(s => s ?? r.draw.segundos) }).catch(err => setError(err.message || 'No se pudo cargar el bingo.'))
   }, [motor])
 
   // one ball per cycle: wait the cadence, ask for the next ball, spin until it can be shown
@@ -299,7 +299,7 @@ export default function BingoTV() {
     if (hayVoz[voz]) {
       setCargaVoz(0)
       const l = crearLocutor(voz)
-      try { await l.preparar(p => setCargaVoz(p)); locutor.current = l } catch (err) { console.error('voz:', err); setError('No se pudo cargar la voz: la cantada sigue sin audio.') }
+      try { await l.preparar(p => setCargaVoz(p)); locutor.current = l } catch (err) { console.error('voz:', err); setError('No se pudo cargar la voz: el bingo sigue sin audio.') }
       setCargaVoz(null)
     }
     const nueva = st.draw.status === 'committed'
@@ -334,8 +334,8 @@ export default function BingoTV() {
   if (!motor) {
     return (
       <div className="btv-aviso">
-        <h1>Cantada</h1>
-        <p>{DRAW_ID ? 'Para conducir la cantada, entrá primero a /club-admin en esta compu con tu usuario.' : 'Falta indicar qué cantada abrir.'}</p>
+        <h1>Bingo</h1>
+        <p>{DRAW_ID ? 'Para conducir el bingo, entrá primero a /club-admin en esta compu con tu usuario.' : 'Falta indicar qué bingo abrir.'}</p>
       </div>
     )
   }
@@ -347,7 +347,7 @@ export default function BingoTV() {
   return (
     <div className={`btv btv--fuente-${FUENTE} btv--${LOOK}`}>
       <div className="btv-escenario" style={{ transform: `translate(-50%, -50%) scale(${escala})` }}>
-        {!st ? <div className="btv-cargando">{error || 'Cargando la cantada…'}</div> : !corriendo || d.status === 'committed' ? (
+        {!st ? <div className="btv-cargando">{error || 'Cargando el bingo…'}</div> : !corriendo || d.status === 'committed' ? (
           d.status === 'finished' ? <Final st={st} /> : (
             <div className="btv-inicio">
               {DEMO && <div className="btv-demo">DEMO · datos de ejemplo</div>}
@@ -357,8 +357,8 @@ export default function BingoTV() {
               {st.edicion.titulo !== 'Bingo Jackpoints' && <h1>{st.edicion.titulo}</h1>}
               <div className="btv-inicio-datos">
                 <span><b>{d.cartones.toLocaleString('es-AR')}</b> cartones en juego</span>
-                <span>Línea <b>{pesos(st.edicion.premioLinea)}</b></span>
-                <span>Bingo <b>{pesos(st.edicion.premioBingo)}</b></span>
+                <span>Línea <b>{enPuntos(st.edicion.premioLinea)}</b></span>
+                <span>Bingo <b>{enPuntos(st.edicion.premioBingo)}</b></span>
               </div>
               <div className="btv-voces">
                 <span>Voz</span>
@@ -370,7 +370,7 @@ export default function BingoTV() {
               </div>
               {arrancando
                 ? <div className="btv-carga">{cargaVoz !== null ? `Cargando la voz… ${Math.round(cargaVoz * 100)}%` : 'Arrancando…'}</div>
-                : <button type="button" className="btv-boton" onClick={arrancar}>{d.status === 'committed' ? 'EMPEZAR LA CANTADA' : 'CONTINUAR LA CANTADA'}</button>}
+                : <button type="button" className="btv-boton" onClick={arrancar}>{d.status === 'committed' ? 'EMPEZAR EL BINGO' : 'CONTINUAR EL BINGO'}</button>}
               <p className="btv-inicio-ayuda">Se pone en pantalla completa · Espacio: pausa · + / −: segundos por bolilla</p>
               {error && <p className="btv-error">{error}</p>}
             </div>
@@ -383,8 +383,8 @@ export default function BingoTV() {
                 {(DEMO || st.edicion.sim) && <em className="btv-cab-marca">{DEMO ? 'DEMO' : 'ENSAYO'}</em>}
               </div>
               <div className="btv-cab-premios">
-                <span className={`btv-cartelito${d.lineaEn !== null ? ' hecho' : ''}`}>LÍNEA <b>{pesos(st.edicion.premioLinea)}</b></span>
-                <span className="btv-cartelito">BINGO <b>{pesos(st.edicion.premioBingo)}</b></span>
+                <span className={`btv-cartelito${d.lineaEn !== null ? ' hecho' : ''}`}>LÍNEA <b>{pesos(st.edicion.premioLinea)}</b><small>EN PUNTOS</small></span>
+                <span className="btv-cartelito">BINGO <b>{pesos(st.edicion.premioBingo)}</b><small>EN PUNTOS</small></span>
               </div>
             </header>
             <div className="btv-izq">

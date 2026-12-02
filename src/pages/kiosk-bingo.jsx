@@ -5,7 +5,7 @@
 // Rules (1/12/2026): 1st visit of the edition gives a card, then one every N visits; more can be bought
 // with points within daily/edition caps. Cards come in order from a printed-style series; never printed.
 import { useEffect, useRef, useState } from 'react'
-import { numeroCarton, pesos, fechaCantada, diaCarton } from '../lib/bingo'
+import { numeroCarton, pesos, enPuntos, fechaCantada, diaCarton } from '../lib/bingo'
 import { CartonBingo } from '../components/bingo/carton-bingo'
 import './kiosk-bingo.css'
 
@@ -74,10 +74,10 @@ export function FranjaBingo({ info, nuevo, saldo, comprando, onVer, onComprar })
             ? <>¡Sumaste el cartón <b>N° {numeroCarton(nuevo.numero)}</b> por tu visita! Ya tenés <b>{textoCartones(n)}</b></>
             : n > 0
               ? <>Tenés <b>{textoCartones(n)}</b> para el bingo</>
-              : <>Tu primera visita del mes te da un cartón gratis · Bingo de <b>{pesos(e.premioBingo)}</b></>}
+              : <>Tu primera visita del mes te da un cartón gratis · Pozo <b>{enPuntos(e.premioLinea + e.premioBingo)}</b></>}
         </span>
         {e.recibe && <ProgresoVisitas cada={e.visitasPorCarton} faltan={info.faltan} />}
-        {f && <small>Se juega el {f.dia} a las {f.hora} · Línea {pesos(e.premioLinea)} · Bingo {pesos(e.premioBingo)}</small>}
+        {f && <small>Se juega el {f.dia} a las {f.hora} · Pozo {enPuntos(e.premioLinea + e.premioBingo)} (línea {pesos(e.premioLinea)} · bingo {pesos(e.premioBingo)})</small>}
       </div>
       <div className="franja-bingo-cuenta"><small>Faltan</small><CuentaCantada hasta={e.drawAt} /></div>
       <div className="franja-bingo-btns">
@@ -131,7 +131,7 @@ export function MisCartones({ info, nuevo, saldo, comprando, onComprar, onPedirQ
         <h2 className="kiosk__madre-tit bingo-tit">{cartones.length === 0 ? 'Todavía no tenés cartones' : cartones.length === 1 ? 'Tu cartón' : `Tus ${cartones.length} cartones`}</h2>
         <p className="bingo-regla">
           {f && <>Se juega el <b>{f.dia} a las {f.hora}</b> en las pantallas de la sala · </>}
-          Línea <b>{pesos(e.premioLinea)}</b> · Bingo <b>{pesos(e.premioBingo)}</b>
+          Pozo <b>{enPuntos(e.premioLinea + e.premioBingo)}</b> · línea <b>{pesos(e.premioLinea)}</b> · bingo <b>{pesos(e.premioBingo)}</b> · crece con cada cartón comprado
           {(e.extraLinea > 0 || e.extraBingo > 0) && <> · si estás en la sala cuando ganás, <b>cobrás un extra</b></>}
         </p>
 
@@ -208,5 +208,5 @@ export function MisCartones({ info, nuevo, saldo, comprando, onComprar, onPedirQ
 export function LineaBingoIdle({ bingo }) {
   const f = bingo && fechaCantada(bingo.drawAt)
   if (!f) return null
-  return <div className="kiosk__idle-sorteo kiosk__idle-bingo">🎱 {bingo.titulo.toUpperCase()} · {f.dia.toUpperCase()} {f.hora} · <b>BINGO DE {pesos(bingo.premioBingo)}</b> · Tu visita te da cartones gratis</div>
+  return <div className="kiosk__idle-sorteo kiosk__idle-bingo">🎱 {bingo.titulo.toUpperCase()} · {f.dia.toUpperCase()} {f.hora} · <b>POZO DE {enPuntos(bingo.premioLinea + bingo.premioBingo).toUpperCase()}</b> · Tu visita te da cartones gratis</div>
 }

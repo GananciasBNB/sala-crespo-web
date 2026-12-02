@@ -400,3 +400,6 @@
 .btv--cartel .btv-izq .btv-actual { top: 24px; right: 0; }
 /* prize screen content below the arch valance */
 .btv--cartel .btv-premio { padding-top: 170px !important; justify-content: flex-start !important; }
+/* prizes are paid in points */
+.btv-cartelito small { margin-left: 8px; font-size: .55em; letter-spacing: 2px; color: #f3e3b5; opacity: .9; }
+.btv-final li em small, .btv-premio em small { font-size: .5em; letter-spacing: 1px; }

@@ -9,6 +9,7 @@ import './bingo-admin.css'
 
 const TZ = 'America/Argentina/Buenos_Aires'
 const pesos = n => '$' + Math.round(Number(n) || 0).toLocaleString('es-AR')
+const enPuntos = n => pesos(n) + ' en puntos'
 const fechaTxt = iso => iso ? new Date(iso).toLocaleString('es-AR', { timeZone: TZ, weekday: 'short', day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' }) : '—'
 
 // <input type="datetime-local"> works in Argentina time regardless of the browser's zone
@@ -111,6 +112,9 @@ export default function BingoAdmin({ token, toast }) {
 const REGLAS = [
   ['visitasPorCarton', 'Cartón cada N visitas (el 1.º en la 1.ª visita)', 1, 30],
   ['precioPuntos', 'Precio del cartón en puntos (0 = no se vende)', 0, 100000],
+  ['pozoBase', 'Pozo: base que pone la sala (puntos)', 0, 10000000],
+  ['retornoPct', 'Pozo: % de lo gastado en cartones que vuelve en premios', 0, 100],
+  ['lineaPct', 'Pozo: % para la línea (el resto es el bingo)', 0, 100],
   ['topeCompraDia', 'Compra con puntos: tope por día', 0, 50],
   ['topeCompraEdicion', 'Compra con puntos: tope por edición', 0, 500],
   ['tamanoSerie', 'Cartones por serie (múltiplo de 6)', 60, 12000],
@@ -131,6 +135,7 @@ function ReglasEntrega({ cfg, onGuardar }) {
           </label>
         ))}
       </div>
+      <p className="bga__ayuda">Los premios se pagan en puntos ("$X en puntos"): pozo = base + el % de los puntos gastados en cartones; el resto de esos puntos se retira. El pozo se fija al sellar. Las reglas del pozo se copian a cada edición al crearla.</p>
       <p className="bga__ayuda">Los cartones salen en orden de una serie impresa de antemano (planchas de 6 que cubren del 1 al 90). Si la serie se termina, se abre la siguiente sola. El tamaño nuevo rige desde la próxima serie.</p>
       {cambiado && (
         <div className="bga__fila">
@@ -199,7 +204,7 @@ function Ganadores({ token, toast, drawId }) {
     setOcupado(g.id)
     try {
       const r = await adminBingoGanador(token, g.id, que, body)
-      if (que === 'acreditar') toast.show(`Acreditado: ${pesos(r.total)} · código ${r.codigo}`)
+      if (que === 'acreditar') toast.show(`Acreditado: ${enPuntos(r.total)}`)
       await cargar()
     } catch (err) { toast.show(err.message, 'err') }
     finally { setOcupado(null) }
@@ -208,25 +213,23 @@ function Ganadores({ token, toast, drawId }) {
   if (!lista.length) return <p className="bga__ayuda">Sin ganadores.</p>
   return (
     <div className="bga__gan">
-      <div className="bga__lbl" style={{ marginTop: 12 }}>Ganadores{lista[0].sim ? ' (ensayo: no se acredita nada)' : ''}</div>
+      <div className="bga__lbl" style={{ marginTop: 12 }}>Ganadores{lista[0].sim ? ' (ensayo: no se acredita nada)' : ' · los puntos se acreditan solos al terminar'}</div>
       {lista.map(g => {
         const total = g.monto + (g.acreditado ? g.bonus : g.presente ? g.extra : 0)
         return (
           <div key={g.id} className="bga__gan-fila">
             <div className="bga__gan-quien">
               <b>{g.premio === 'linea' ? 'LÍNEA' : 'BINGO'}</b> {g.nombre}{g.dni ? ` · DNI ${g.dni}` : ''}
-              <small>Cartón {g.serie}-{String(g.numero).padStart(4, '0')} · {pesos(total)}{g.presenteSenal ? ' · marcó presencia hoy' : ''}</small>
+              <small>Cartón {g.serie}-{String(g.numero).padStart(4, '0')} · {enPuntos(total)}{g.presenteSenal ? ' · vino a la sala ese día' : ''}</small>
             </div>
             <label className="bga__gan-check">
               <input type="checkbox" checked={!!g.presente} disabled={!!g.acreditado || g.sim || ocupado === g.id || !g.extra}
                 onChange={ev => accion(g, 'presente', { presente: ev.target.checked })} />
-              En la sala {g.extra ? `(+${pesos(g.extra)})` : '(sin extra)'}
+              En la sala {g.extra ? `(+${enPuntos(g.extra)})` : '(sin extra)'}
             </label>
-            {g.pagado ? <span className="bga__pill bga__pill--ok">Pagado</span>
-              : g.acreditado ? <button className="ca__btn ca__btn--ok" disabled={ocupado === g.id}
-                  onClick={() => accion(g, 'pagado', null, `¿Confirmás que ${g.nombre} cobró ${pesos(total)} en caja?`)}>Marcar pagado</button>
+            {g.acreditado ? <span className="bga__pill bga__pill--ok">Acreditado</span>
               : <button className="ca__btn ca__btn--ok" disabled={g.sim || ocupado === g.id}
-                  onClick={() => accion(g, 'acreditar', null, `¿Acreditar ${pesos(total)} a ${g.nombre}? Le queda el premio para retirar en caja.`)}>Acreditar</button>}
+                  onClick={() => accion(g, 'acreditar', null, `¿Acreditar ${enPuntos(total)} a ${g.nombre}? Se suman a su cuenta de Jackpoints.`)}>Acreditar</button>}
           </div>
         )
       })}
@@ -268,7 +271,6 @@ function FormEdicion({ token, toast, form, setForm, onListo }) {
     const body = {
       title: form.title.trim(), drawAt: desdeInputAR(form.drawAt),
       cutoffAt: desdeInputAR(form.cutoffAt), opensAt: desdeInputAR(form.opensAt),
-      prizeLine: Number(form.prizeLine), prizeBingo: Number(form.prizeBingo),
       bonusPresenceLine: Number(form.bonusPresenceLine || 0), bonusPresenceBingo: Number(form.bonusPresenceBingo || 0),
       tieMode: form.tieMode, maxCardsPerMember: form.maxCardsPerMember === '' ? null : Number(form.maxCardsPerMember),
       ballSeconds: Number(form.ballSeconds),
@@ -291,10 +293,8 @@ function FormEdicion({ token, toast, form, setForm, onListo }) {
         {campo('cutoffAt', 'Cierre de cartones (vacío = 30 min antes)', { type: 'datetime-local' })}
         {campo('opensAt', 'Desde (vacío = donde cerró la anterior)', { type: 'datetime-local' })}
         {campo('ballSeconds', 'Segundos por bolilla', { type: 'number', min: 6, max: 60 })}
-        {campo('prizeLine', 'Premio línea ($)', { type: 'number', step: 1000, min: 0 })}
-        {campo('prizeBingo', 'Premio bingo ($)', { type: 'number', step: 1000, min: 0 })}
-        {campo('bonusPresenceLine', 'Extra si está en la sala: línea ($)', { type: 'number', step: 1000, min: 0 })}
-        {campo('bonusPresenceBingo', 'Extra si está en la sala: bingo ($)', { type: 'number', step: 1000, min: 0 })}
+        {campo('bonusPresenceLine', 'Extra si vino a la sala ese día: línea (puntos)', { type: 'number', step: 1000, min: 0 })}
+        {campo('bonusPresenceBingo', 'Extra si vino a la sala ese día: bingo (puntos)', { type: 'number', step: 1000, min: 0 })}
         {campo('maxCardsPerMember', 'Tope de cartones por socio (vacío = sin tope)', { type: 'number', min: 1 })}
         <label className="bga__campo">
           <span className="bga__lbl">Si cantan dos a la vez</span>
@@ -341,13 +341,13 @@ function DetalleEdicion({ token, toast, id, onEditar, onCambio }) {
         <div className="ca__kpi"><div className="ca__kpi-valor">{t.cartones}</div><div className="ca__kpi-label">Cartones ({t.por_visita} visita · {t.por_puntos} puntos)</div></div>
         <div className="ca__kpi"><div className="ca__kpi-valor">{t.socios}</div><div className="ca__kpi-label">Socios</div></div>
         <div className="ca__kpi"><div className="ca__kpi-valor">{t.hoy}</div><div className="ca__kpi-label">Hoy</div></div>
-        <div className="ca__kpi"><div className="ca__kpi-valor">{pesos(e.prize_line)} / {pesos(e.prize_bingo)}</div><div className="ca__kpi-label">Línea / Bingo</div></div>
+        <div className="ca__kpi"><div className="ca__kpi-valor">{pesos(e.prize_line)} / {pesos(e.prize_bingo)}</div><div className="ca__kpi-label">Pozo en puntos: línea / bingo{e.pool_pct ? ` (base ${pesos(e.pool_base)} + ${e.pool_pct}%)` : ''}</div></div>
       </div>
       <ul className="bga__datos">
         <li>Recibe cartones desde {fechaTxt(e.opens_at)} hasta {fechaTxt(e.cutoff_at)}</li>
         <li>Cantada: {fechaTxt(e.draw_at)} · {e.ball_seconds} s por bolilla</li>
         <li>Empates: {e.tie_mode === 'split' ? 'se divide el premio' : 'cada uno cobra entero'} · Tope: {e.max_cards_per_member || 'sin tope'}</li>
-        <li>Extra por estar en la sala: línea {pesos(e.bonus_presence_line)} · bingo {pesos(e.bonus_presence_bingo)}</li>
+        <li>Extra si vino a la sala ese día: línea {enPuntos(e.bonus_presence_line)} · bingo {enPuntos(e.bonus_presence_bingo)}</li>
         {(t.prueba > 0 || t.anulados > 0) && <li>Cartones de prueba: {t.prueba} · anulados: {t.anulados} (no participan)</li>}
         {(d.series || []).filter(x => !x.is_test).map(x => (
           <li key={x.serie_no}>Serie {x.serie_no}: entregados {x.entregados} de {x.size} · huella <code title={x.series_hash}>{x.series_hash.slice(0, 16)}…</code></li>

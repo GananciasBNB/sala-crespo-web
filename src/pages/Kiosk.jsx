@@ -759,7 +759,7 @@ export default function Kiosk() {
     if (!vinculada && !DEMO) { setErr(SOLO_EN_SALA); return }
     setConfirmar({
       titulo: '¿COMPRÁS UN CARTÓN?',
-      texto: `Te descontaremos ${compra.precio.toLocaleString('es-AR')} puntos por un cartón para el bingo. Te quedan ${(balance - compra.precio).toLocaleString('es-AR')}.`,
+      texto: `Te descontaremos ${compra.precio.toLocaleString('es-AR')} puntos por un cartón para el bingo (tu compra agranda el pozo). Te quedan ${(balance - compra.precio).toLocaleString('es-AR')}.`,
       okLabel: 'SÍ, COMPRAR',
       onOk: ejecutarCompraBingo,
     })

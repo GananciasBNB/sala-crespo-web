@@ -27,7 +27,7 @@ function datosDemo() {
     activo: true, demo: true, nombre: (q.get('nom') || '').slice(0, 24) || 'Marta G.',
     visitas: traidos ? visitas : 5, faltan: traidos ? (visitas <= 0 ? 1 : 3 - ((visitas - 1) % 3)) : 2,
     edicion: { titulo: 'Bingo Jackpoints · Enero', nombre: 'Bingo Jackpoints', drawAt: draw.toISOString(), recibe: true,
-      premioLinea: 50000, premioBingo: 200000, extraLinea: 10000, extraBingo: 50000, visitasPorCarton: 3 },
+      premioLinea: 33900, premioBingo: 101850, extraLinea: 0, extraBingo: 0, visitasPorCarton: 3 },
     cartones: traidos || [
       { numero: 1204, serie: 1, grid: generarCartonDemo(), dia: dia(1), fuente: 'visita' },
       { numero: 877, serie: 1, grid: generarCartonDemo(), dia: dia(4), fuente: 'puntos' },
@@ -174,10 +174,10 @@ export default function BingoMovil() {
         <Cuenta hasta={e.drawAt} />
         {f && <div className="bm-cuando">{f.dia.charAt(0).toUpperCase() + f.dia.slice(1)} · {f.hora} h · en las pantallas de Sala Crespo</div>}
         <div className="bm-premios">
-          <div><small>LÍNEA</small><b>{pesos(e.premioLinea)}</b></div>
-          <div><small>BINGO</small><b>{pesos(e.premioBingo)}</b></div>
+          <div><small>LÍNEA</small><b>{pesos(e.premioLinea)}</b><small>en puntos</small></div>
+          <div><small>BINGO</small><b>{pesos(e.premioBingo)}</b><small>en puntos</small></div>
         </div>
-        {(e.extraLinea > 0 || e.extraBingo > 0) && <p className="bm-extra">Si estás en la sala cuando ganás, cobrás un extra.</p>}
+        <p className="bm-extra">El pozo crece con cada cartón comprado y se fija al cerrar los cartones.{(e.extraLinea > 0 || e.extraBingo > 0) ? ' Si viniste a la sala ese día, ganás un extra.' : ''}</p>
       </section>
 
       {e.recibe && datos.faltan != null && (

@@ -115,12 +115,12 @@ export async function loyaltyCheckin(token) {
 // Bingo preview (/kiosk?demo=1&bingo=1). The demo member arrives with 3 visits this month (one card
 // from the 1st visit + one bought); today's check-in is visit 4, which earns the next card.
 const DEMO_BINGO = (() => { try { return new URLSearchParams(window.location.search).get('bingo') === BINGO_DEMO_KEY } catch { return false } })()
-const DEMO_REGLAS = { visitasPorCarton: 3, precio: 200, topeDia: 3, topeEdicion: 10 }
+const DEMO_REGLAS = { visitasPorCarton: 3, precio: 500, topeDia: 3, topeEdicion: 10 }
 function demoEdicion() {
   const hoy = new Date(); const draw = new Date(Date.UTC(hoy.getFullYear(), hoy.getMonth(), hoy.getDate() + 10, 0, 0))   // 21:00 Argentina, 9 days ahead
   return { id: 0, titulo: 'Bingo Jackpoints · Enero', nombre: 'Bingo Jackpoints', drawAt: draw.toISOString(),
     cutoffAt: new Date(draw.getTime() - 30 * 60000).toISOString(), recibe: true,
-    premioLinea: 50000, premioBingo: 200000, extraLinea: 10000, extraBingo: 50000, visitasPorCarton: DEMO_REGLAS.visitasPorCarton }
+    premioLinea: 33900, premioBingo: 101850, extraLinea: 0, extraBingo: 0, visitasPorCarton: DEMO_REGLAS.visitasPorCarton }
 }
 const haceDias = n => { const d = new Date(); d.setDate(d.getDate() - n); return d.toISOString().slice(0, 10) }
 function demoBingoEstado(p) {

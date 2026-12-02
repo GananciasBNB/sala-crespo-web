@@ -4,7 +4,7 @@
 // the TV already sings; the phone voice is for members following from home).
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { CartonBingo } from './carton-bingo'
-import { filas, numeroCarton, pesos } from '../../lib/bingo'
+import { filas, numeroCarton, pesos, enPuntos } from '../../lib/bingo'
 import { crearLocutor, clipBolilla } from '../../lib/bingo-audio'
 import Confeti from './confeti'
 
@@ -127,6 +127,7 @@ export default function CantadaMovil({ cartones, vivo, nombre }) {
               <div key={p} className={`cm-premio${gs.length ? ' cm-premio--salio' : ''}`}>
                 <small>{p === 'linea' ? 'LÍNEA' : 'BINGO'}{gs.length ? ' · SALIÓ' : ''}</small>
                 <b>{pesos(monto)}</b>
+                <small>en puntos</small>
                 {gs.length > 0 && <span>{gs.map(g => `${g.nombre} (N° ${numeroCarton(g.numero)})`).join(' · ')}</span>}
               </div>
             )
@@ -155,8 +156,8 @@ export default function CantadaMovil({ cartones, vivo, nombre }) {
           <div className="cm-festejo-caja">
             <small>{nombre ? `¡${nombre}!` : '¡Felicitaciones!'}</small>
             <b>{misPremios.some(g => g.premio === 'bingo') ? '¡GANASTE EL BINGO!' : '¡GANASTE LA LÍNEA!'}</b>
-            {misPremios.map(g => <span key={`${g.premio}-${g.numero}`}>Cartón N° {numeroCarton(g.numero)} · <em>{pesos(g.monto)}</em></span>)}
-            <p>El premio se acredita en tu cuenta de Jackpoints. Si estás en la sala, acercate a caja.</p>
+            {misPremios.map(g => <span key={`${g.premio}-${g.numero}`}>Cartón N° {numeroCarton(g.numero)} · <em>{enPuntos(g.monto)}</em></span>)}
+            <p>Los puntos se suman solos a tu cuenta de Jackpoints cuando termina el bingo.</p>
             <button type="button" onClick={() => setVisto(misPremios.length)}>SEGUIR MIRANDO</button>
           </div>
         </div>
