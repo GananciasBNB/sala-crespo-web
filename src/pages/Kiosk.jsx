@@ -515,7 +515,12 @@ export default function Kiosk() {
     realApi.kioskTerminal().then(setTerminal).catch(e => console.warn('kiosk terminal:', e.message))
   }, [vinculada])
   const evento = terminal?.terminal === 'evento'
-  useEffect(() => { if (evento) musicaClubFuente('/kiosk-audio/musica-evento-rock.mp3', 0.3) }, [evento])
+  // Christmas season (Dec 1 - Jan 6): the event terminal plays the Christmas track instead of the rock one
+  useEffect(() => {
+    if (!evento) return
+    const d = new Date(), navidad = d.getMonth() === 11 || (d.getMonth() === 0 && d.getDate() <= 6)
+    musicaClubFuente(navidad ? '/kiosk-audio/musica-evento-navidad.mp3' : '/kiosk-audio/musica-evento-rock.mp3', 0.3)
+  }, [evento])
   // Event terminal: no printed coupon, so what the member won is shown on screen (code + where to collect)
   const [premios, setPremios] = useState([])
   const [showPremios, setShowPremios] = useState(false)

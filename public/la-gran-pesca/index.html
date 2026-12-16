@@ -25,8 +25,10 @@
 // Everyone gets the same "rain" of the night (seeded), so the ranking is fair.
 // ════════════════════════════════════════════════════════════════════════════
 const W = 1280, H = 1024
-const IMG = 'img/', SFX = 'sfx/'
 const params = new URLSearchParams(location.search)
+// Christmas set (Santa fisherman, Christmas music): on by itself from Dec 1 to Jan 6; ?navidad=1 / ?navidad=0 forces it
+const NAVIDAD = params.has('navidad') ? params.get('navidad') !== '0' : (() => { const d = new Date(), m = d.getMonth(); return m === 11 || (m === 0 && d.getDate() <= 6) })()
+const IMG = NAVIDAD ? 'img-navidad/' : 'img/', SFX = 'sfx/'
 const DURACION = Number(params.get('segundos')) || 30
 const FUENTE = "'Lilita One', 'Arial Rounded MT Bold', sans-serif"
 
@@ -117,7 +119,8 @@ const Sonido = {
         'voz-3', 'voz-2', 'voz-1', 'voz-ya', 'voz-dorado', 'voz-legendario', 'voz-racha', 'voz-ultimos10', 'voz-tiempo', 'voz-record', 'voz-top2', 'voz-top3', 'voz-pez-aparece', 'voz-pez-ticket', 'voz-pez-100', 'voz-pez-50', 'voz-instrucciones']
       await Promise.all(nombres.map(async n => {
         try {
-          const r = await fetch(SFX + n + '.mp3'); if (!r.ok) return
+          const nav = NAVIDAD && n.startsWith('musica-') ? n + '-navidad' : n
+          let r = await fetch(SFX + nav + '.mp3'); if (!r.ok && nav !== n) r = await fetch(SFX + n + '.mp3'); if (!r.ok) return
           this.buffers[n] = await this.ctx.decodeAudioData(await r.arrayBuffer())
         } catch (e) { console.warn('sonido', n, e.message) }
       }))
@@ -217,6 +220,25 @@ async function main() {
   const mundo = new PIXI.Container(); app.stage.addChild(mundo)
   const hud = new PIXI.Container(); app.stage.addChild(hud)
   const pantallas = new PIXI.Container(); app.stage.addChild(pantallas)
+  // Christmas: soft snow over the lake (between the world and the HUD, so it never covers buttons or numbers)
+  if (NAVIDAD) {
+    const nieve = new PIXI.Container(); app.stage.addChildAt(nieve, app.stage.getChildIndex(hud))
+    const copos = []
+    for (let i = 0; i < 110; i++) {
+      const r = 1.5 + Math.random() * 3.2
+      const g = new PIXI.Graphics(); g.beginFill(0xffffff, 1).drawCircle(0, 0, r).endFill()
+      g.alpha = .35 + Math.random() * .5; g.position.set(Math.random() * W, Math.random() * H)
+      g.vy = 22 + r * 14; g.fase = Math.random() * 6.28; g.amp = 10 + Math.random() * 22
+      nieve.addChild(g); copos.push(g)
+    }
+    app.ticker.add(() => {
+      const dt = app.ticker.deltaMS / 1000, t = performance.now() / 1000
+      for (const c of copos) {
+        c.y += c.vy * dt; c.x += Math.sin(t * .8 + c.fase) * c.amp * dt
+        if (c.y > H + 6) { c.y = -6; c.x = Math.random() * W }
+      }
+    })
+  }
   const capa = (tex, y, factor) => { const s = new PIXI.Sprite(tex); s.scale.set(W / tex.width * (factor || 1)); s.y = y; s.x = (W - s.width) / 2; return s }
 
   const cieloC = new PIXI.Container(); mundo.addChild(cieloC)
