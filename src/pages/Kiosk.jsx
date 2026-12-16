@@ -197,7 +197,10 @@ function FortunaEstado({ token, refreshKey, onJugar, art }) {
 // app y se pausa mientras Fortuna Dorada está abierta (el juego tiene la suya).
 let musicaClub = null
 const MUSICA_VOL = 0.1   // colchon de fondo: audible sin tapar las voces
-let musicaSrc = '/kiosk-audio/musica-club-tropical-v2.mp3', musicaVol = MUSICA_VOL
+// Christmas season (Dec 1 - Jan 6): the sala terminal plays the Christmas track (a bit quieter file, so slightly more volume)
+const ES_NAVIDAD = (() => { const d = new Date(); return d.getMonth() === 11 || (d.getMonth() === 0 && d.getDate() <= 6) })()
+let musicaSrc = ES_NAVIDAD ? '/kiosk-audio/musica-evento-navidad.mp3' : '/kiosk-audio/musica-club-tropical-v2.mp3'
+let musicaVol = ES_NAVIDAD ? 0.12 : MUSICA_VOL
 // the event terminal plays its own track (rock, louder: it is outdoors); the sala keeps the club music
 function musicaClubFuente(src, vol) {
   if (src === musicaSrc) return
