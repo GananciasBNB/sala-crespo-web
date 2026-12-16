@@ -1239,7 +1239,7 @@ export default function Kiosk() {
           <p className="kiosk__idle-sub">Registrá tu visita en 30 segundos y empezá a ganar HOY.</p>
           <div className="kiosk__perks">
             <div className="kiosk__perk kiosk__perk--star"><div className="kiosk__perk-art"><ArtFortuna /></div><span className="kiosk__perk-num kiosk__perk-num--brand">FORTUNA DORADA</span><span className="kiosk__perk-lbl">Tres giros gratis cada 3 horas (ganá puntos y tickets promocionales)</span></div>
-            <div className="kiosk__perk kiosk__perk--pesca"><span className="kiosk__nuevo kiosk__nuevo--chico">NUEVO</span><div className="kiosk__perk-art"><img src="/la-gran-pesca/img/pescador-quieto.webp" alt="" className="kiosk__perk-pesca" /></div><span className="kiosk__perk-num kiosk__perk-num--brand">LA GRAN PESCA</span><span className="kiosk__perk-lbl">{evento && terminal.rankingPesos > 0 ? `El mejor de la noche gana un ticket de $${terminal.rankingPesos.toLocaleString('es-AR')}` : 'Juego del día: los 3 mejores ganan puntos'}</span></div>
+            <div className="kiosk__perk kiosk__perk--pesca"><span className="kiosk__nuevo kiosk__nuevo--chico">NUEVO</span><div className="kiosk__perk-art"><img src={ES_NAVIDAD ? "/la-gran-pesca/img-navidad/pescador-quieto.webp" : "/la-gran-pesca/img/pescador-quieto.webp"} alt="" className="kiosk__perk-pesca" /></div><span className="kiosk__perk-num kiosk__perk-num--brand">LA GRAN PESCA</span><span className="kiosk__perk-lbl">{evento && terminal.rankingPesos > 0 ? `El mejor de la noche gana un ticket de $${terminal.rankingPesos.toLocaleString('es-AR')}` : 'Juego del día: los 3 mejores ganan puntos'}</span></div>
             <div className="kiosk__perk"><div className="kiosk__perk-art"><ArtVisita /></div><span className="kiosk__perk-num kiosk__perk-num--brand">SUMÁ 50 PUNTOS POR TU VISITA</span><span className="kiosk__perk-lbl">Todos los días</span></div>
             <div className="kiosk__perk"><div className="kiosk__perk-art"><ArtSorteo /></div><span className="kiosk__perk-num kiosk__perk-num--brand">PARTICIPÁ DE SORTEOS</span><span className="kiosk__perk-lbl">Obtené cupones a diario</span></div>
             <div className="kiosk__perk"><div className="kiosk__perk-art"><ArtTorneo /></div><span className="kiosk__perk-num kiosk__perk-num--brand">TORNEOS DE SLOTS</span><span className="kiosk__perk-lbl">Inscribite acá y competí por premios</span></div>
@@ -1499,7 +1499,7 @@ export default function Kiosk() {
               </div>
               <div className="kiosk__hub-card kiosk__juego">
                 <span className="kiosk__nuevo">NUEVO</span>
-                <div className="kiosk__juego-arte"><img className="kiosk__pesca-img" src="/la-gran-pesca/img/pescador-quieto.webp" alt="" /></div>
+                <div className="kiosk__juego-arte"><img className="kiosk__pesca-img" src={ES_NAVIDAD ? "/la-gran-pesca/img-navidad/pescador-quieto.webp" : "/la-gran-pesca/img/pescador-quieto.webp"} alt="" /></div>
                 <div className="kiosk__juego-col">
                   <div className="kiosk__hub-title">LA GRAN PESCA</div>
                   <button type="button" className="kiosk__pesca-lider" onClick={abrirRanking}>
