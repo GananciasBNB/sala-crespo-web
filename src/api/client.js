@@ -548,6 +548,11 @@ export const regaloSemanaEstado = (token) =>
   api('/api/promo/regalo-semana', { headers: { ...authHeaders(token), ...kioskHeaders() } })
 export const regaloSemanaReclamar = (token) =>
   api('/api/promo/regalo-semana/reclamar', { method: 'POST', headers: { ...authHeaders(token), ...kioskHeaders() } })
+// Tickets assigned to the member's DNI from the Telegram bot (combi list / one client)
+export const ticketsAsignadosEstado = (token) =>
+  api('/api/promo/tickets-asignados', { headers: { ...authHeaders(token), ...kioskHeaders() } })
+export const ticketsAsignadosReclamar = (token) =>
+  api('/api/promo/tickets-asignados/reclamar', { method: 'POST', headers: { ...authHeaders(token), ...kioskHeaders() } })
 // Días de cofres: chests earned on delivery days, opened Monday to Thursday
 export const cofresEstado = (token) =>
   api('/api/promo/cofres', { headers: { ...authHeaders(token), ...kioskHeaders() } })

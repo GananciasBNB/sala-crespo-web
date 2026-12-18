@@ -740,18 +740,26 @@ export default function Kiosk() {
   }
   async function abrirRegalo(token) {
     try {
-      if (DEMO) return
+      if (DEMO) {
+        // preview: /kiosk?demo=1&ticket=1 (or ticket=2 for two tickets)
+        const n = Number(new URLSearchParams(window.location.search).get('ticket') || 0)
+        if (n > 0) setRegalo({ tipo: 'asignado', elegible: true, disponibleHoy: true, cantidad: n, pesos: 10000 * n, nombre: 'Demo', listo: false, enviando: false, error: '' })
+        return
+      }
       const e = await realApi.regaloSemanaEstado(token)
-      if (e?.elegible) setRegalo({ ...e, listo: false, enviando: false, error: '' })
-    } catch (err) { console.warn('regalo de la semana:', err) }
+      if (e?.elegible) { setRegalo({ ...e, tipo: 'semana', listo: false, enviando: false, error: '' }); return }
+      const a = await realApi.ticketsAsignadosEstado(token)
+      if (a?.elegible) setRegalo({ ...a, tipo: 'asignado', listo: false, enviando: false, error: '' })
+    } catch (err) { console.warn('regalo / tickets asignados:', err) }
   }
   async function recibirRegalo() {
     if (!player?.token || regalo?.enviando) return
     setRegalo(g => ({ ...g, enviando: true, error: '' }))
     try {
-      const r = await realApi.regaloSemanaReclamar(player.token)
+      const r = DEMO ? { ok: true, codigo: 'DEMO' }
+        : regalo?.tipo === 'asignado' ? await realApi.ticketsAsignadosReclamar(player.token) : await realApi.regaloSemanaReclamar(player.token)
       if (!r?.ok) throw new Error(r?.error === 'fuera_de_dia' ? 'El ticket se retira de lunes a jueves.' : 'Este ticket ya fue retirado.')
-      setRegalo(g => ({ ...g, enviando: false, listo: true, codigo: r.codigo }))
+      setRegalo(g => ({ ...g, enviando: false, listo: true, codigo: r.codigo || r.codigos?.[0] }))
     } catch (err) { setRegalo(g => g && ({ ...g, enviando: false, error: err.message || 'No se pudo entregar. Avisá en caja.' })) }
   }
   async function abrirBingo(token) {
@@ -1626,24 +1634,24 @@ export default function Kiosk() {
           <div className="kiosk__madre" onClick={e => e.stopPropagation()}>
             <img className="kiosk__madre-logo" src="/jackpoints/logo.webp" alt="Jackpoints" />
             <div className="kiosk__madre-kick">UN REGALO PARA VOS</div>
-            <h2 className="kiosk__madre-tit">{regalo.listo ? '¡Listo!' : `Tenés un ticket esperándote${regalo.nombre ? `, ${regalo.nombre}` : ''}`}</h2>
+            <h2 className="kiosk__madre-tit">{regalo.listo ? '¡Listo!' : `${regalo.cantidad > 1 ? `Tenés ${regalo.cantidad} tickets esperándote` : 'Tenés un ticket esperándote'}${regalo.nombre ? `, ${regalo.nombre}` : ''}`}</h2>
             <div className="kiosk__madre-regalos">
               <div className={`kiosk__madre-regalo${regalo.listo ? ' kiosk__madre-regalo--ok' : ''}`}>
                 <div className="kiosk__madre-pts">${Number(regalo.pesos || 0).toLocaleString('es-AR')}</div>
                 <div className="kiosk__madre-grande">TICKET PROMOCIONAL</div>
-                <span>{regalo.listo ? '¡tu cupón se está imprimiendo!' : 'a tu nombre, para jugar en la sala'}</span>
+                <span>{regalo.listo ? (regalo.cantidad > 1 ? '¡tus cupones se están imprimiendo!' : '¡tu cupón se está imprimiendo!') : regalo.cantidad > 1 ? `en ${regalo.cantidad} cupones a tu nombre` : 'a tu nombre, para jugar en la sala'}</span>
               </div>
             </div>
             {regalo.listo ? (
               <>
-                <p className="kiosk__madre-txt">Retirá el cupón de la impresora y canjealo en la caja con tu DNI.</p>
+                <p className="kiosk__madre-txt">Retirá {regalo.cantidad > 1 ? 'los cupones' : 'el cupón'} de la impresora y canjealo en la caja con tu DNI.</p>
                 <button className="kiosk__cta" onClick={() => setRegalo(null)}>CONTINUAR</button>
               </>
             ) : regalo.disponibleHoy ? (
               <>
-                <p className="kiosk__madre-txt">Tocá el botón y se imprime tu cupón. Vale una sola vez.</p>
+                <p className="kiosk__madre-txt">Tocá el botón y se {regalo.cantidad > 1 ? 'imprimen tus cupones' : 'imprime tu cupón'}. Vale una sola vez.</p>
                 {regalo.error && <p className="kiosk__madre-txt" role="alert">{regalo.error}</p>}
-                <button className="kiosk__cta" disabled={regalo.enviando} onClick={recibirRegalo}>{regalo.enviando ? 'UN MOMENTO…' : 'RECIBIR MI TICKET'}</button>
+                <button className="kiosk__cta" disabled={regalo.enviando} onClick={recibirRegalo}>{regalo.enviando ? 'UN MOMENTO…' : regalo.cantidad > 1 ? 'RECIBIR MIS TICKETS' : 'RECIBIR MI TICKET'}</button>
                 <button className="kiosk__madre-luego" onClick={() => setRegalo(null)}>Ahora no</button>
               </>
             ) : (
