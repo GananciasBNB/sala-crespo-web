@@ -1635,7 +1635,7 @@ export default function Kiosk() {
             <img className="kiosk__madre-logo" src="/jackpoints/logo.webp" alt="Jackpoints" />
             <div className="kiosk__madre-kick">UN REGALO PARA VOS</div>
             <h2 className="kiosk__madre-tit">{regalo.listo ? '¡Listo!' : `${regalo.cantidad > 1 ? `Tenés ${regalo.cantidad} tickets esperándote` : 'Tenés un ticket esperándote'}${regalo.nombre ? `, ${regalo.nombre}` : ''}`}</h2>
-            <div className="kiosk__madre-regalos">
+            <div className="kiosk__madre-regalos kiosk__madre-regalos--uno">
               <div className={`kiosk__madre-regalo${regalo.listo ? ' kiosk__madre-regalo--ok' : ''}`}>
                 <div className="kiosk__madre-pts">${Number(regalo.pesos || 0).toLocaleString('es-AR')}</div>
                 <div className="kiosk__madre-grande">TICKET PROMOCIONAL</div>
